@@ -1,0 +1,77 @@
+{
+  "audit_timestamp_utc": "2026-12-02T09:42:47.194204+00:00",
+  "audit_only": true,
+  "raw_data_modified": false,
+  "source_file": "tianchi_mobile_recommend_train_user.csv",
+  "source_file_path_config": "RAW_USER_CSV environment variable or project default",
+  "source_size_bytes": 531976135,
+  "expected_rows_by_contract": 12256906,
+  "row_count_matches_contract": true,
+  "raw_rows": 12256906,
+  "valid_rows": 12256906,
+  "valid_rows_note": "Rows passing required-field, behavior-code, and time-range checks; no rows were removed by this audit-only script.",
+  "invalid_rows_flagged": 0,
+  "invalid_rows_dropped": 0,
+  "invalid_behavior_type_rows": 0,
+  "unparseable_time_rows": 0,
+  "out_of_range_time_rows": 0,
+  "missing_required_rows": 0,
+  "unique_users": 10000,
+  "unique_items": 2876947,
+  "unique_categories": 8916,
+  "missing_counts": {
+    "user_id": 0,
+    "item_id": 0,
+    "behavior_type": 0,
+    "user_geohash": 8334824,
+    "item_category": 0,
+    "time": 0
+  },
+  "missing_rates": {
+    "user_id": 0.0,
+    "item_id": 0.0,
+    "behavior_type": 0.0,
+    "user_geohash": 0.6800104365653127,
+    "item_category": 0.0,
+    "time": 0.0
+  },
+  "behavior_counts": {
+    "1": 11550581,
+    "2": 242556,
+    "3": 343564,
+    "4": 120205
+  },
+  "exact_duplicate_rows": 6043527,
+  "exact_duplicate_rate": 0.4930711714685582,
+  "duplicate_key_columns": [
+    "user_id",
+    "item_id",
+    "behavior_type",
+    "time"
+  ],
+  "time_min": "2014-11-18 00",
+  "time_max": "2014-12-18 23",
+  "extreme_user_activity": {
+    "users_counted": 10000,
+    "p50_events": 747.0,
+    "p90_events": 2875.0,
+    "p95_events": 3960.7999999999884,
+    "p99_events": 7096.150000000003,
+    "max_events": 31030,
+    "users_above_p99": 100,
+    "top_10_event_counts": [
+      31030,
+      20770,
+      20146,
+      20129,
+      19786,
+      17574,
+      17248,
+      13419,
+      12908,
+      12705
+    ]
+  },
+  "duplicate_handling": "Audited only; duplicate rows are retained.",
+  "invalid_row_handling": "Flagged only; invalid rows are retained in the raw source."
+}

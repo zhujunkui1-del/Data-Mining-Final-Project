@@ -41,11 +41,18 @@
 
 `date, pv_cnt, fav_cnt, cart_cnt, buy_cnt, total_events, active_uv, buy_uv, pv_to_buy_rate`
 
+- `pv_cnt`、`fav_cnt`、`cart_cnt`、`buy_cnt` 和 `total_events` 是原始行为记录数，保留同一小时内的重复日志。
+- `active_uv`、`buy_uv` 和计算 `pv_to_buy_rate` 所用的 `pv_uv` 均按去重用户数统计。
+- `pv_to_buy_rate = buy_uv / pv_uv`；当天没有浏览用户时记为 `0.0`。`pv_uv` 用于计算，但不单独写入本表。
+
 ### `hourly_stats.csv`
 
 按 0 至 23 点汇总的 24 行数据，列名如下：
 
 `hour, pv_cnt, fav_cnt, cart_cnt, buy_cnt, total_events, active_uv`
+
+- 行为次数按 31 天内对应小时的原始记录累计。
+- `active_uv` 是 31 天内在该小时至少有一条行为记录的去重用户数，不是逐日 UV 的累加。
 
 ### `funnel_stats.csv`
 
@@ -53,8 +60,13 @@
 
 `period, step, count, user_cnt, rate_from_pv`
 
-- `period` 取值：`overall` 表示全月，`normal` 表示平日，`d12_preheat` 表示 12 月 11 日预热期，`d12_day` 表示 12 月 12 日当天
+- `count` 是该步骤的行为记录数；`user_cnt` 是在该统计时期发生该步骤的去重用户数。
+- `rate_from_pv = user_cnt / pv_user_cnt`，其中 `pv_user_cnt` 是同一时期发生浏览行为的去重用户数；没有浏览用户时记为 `0.0`。
+- `cart_or_fav` 的记录数是加购与收藏记录数之和，用户数是加购或收藏用户的并集，不重复计数。
+- `period` 取值：`overall` 表示全月，`normal` 表示 12 月 11 日和 12 日以外的所有日期，`d12_preheat` 表示 12 月 11 日，`d12_day` 表示 12 月 12 日当天。
 - `step` 取值：`pv`、`cart_or_fav`、`cart`、`fav`、`buy`
+
+由于时间精确到小时，漏斗率描述同一统计时期内的用户行为共现，不表示可验证的逐事件先后顺序或因果关系。
 
 ### `user_features.csv`
 
