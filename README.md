@@ -83,8 +83,10 @@ pip install -r requirements.txt
 
 1. 确认 Git LFS 已下载 `淘宝应用上的用户行为数据/tianchi_mobile_recommend_train_user.csv`；如存放在其他位置，通过 `RAW_USER_CSV` 覆盖路径。
 2. 按 [数据契约](docs/data_contract.md) 运行 `src/etl/` 中的脚本，生成清洗报告、用户特征表和宏观统计表。
-3. 运行 `src/models/` 中的建模脚本，将模型保存到 `models/`，图表和统计表导出到 `reports/`。
-4. 启动本地交互看板：
+3. 运行 `python src/models/01_compare_clustering.py` 比较 K-means 与 Gaussian Mixture 的候选分群，再运行 `python src/models/02_feature_sensitivity.py` 检查体量型与行为构成型特征的敏感性及候选标签一致性。
+4. 当前建议方案为行为构成型 K-means K=3。运行 `python src/models/03_export_recommended_segmentation.py` 导出具名用户标签、群体画像和模型包；模型选择依据见 [建模结果初稿](docs/modeling_results_draft.md)。该方案仍需如实报告 K=2 指标更高、K=3 对特征/算法较敏感。
+5. 运行 `python src/models/04_cluster_seed_stability.py`，用 10 个随机种子复核 K=2、K=3 的标签和画像稳定性，结果写入 `reports/tables/cluster_seed_stability_*.csv`。
+6. 启动本地交互看板：
 
 ```bash
 streamlit run src/dashboard/app.py

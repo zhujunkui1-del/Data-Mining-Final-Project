@@ -1,0 +1,3 @@
+k,runs,pairwise_ari_mean,pairwise_ari_min,ari_vs_saved_candidate_mean,ari_vs_saved_candidate_min,silhouette_mean,silhouette_min,silhouette_max,smallest_cluster_share_min
+2,10,0.998574,0.995506,0.999060,0.995506,0.256147,0.256147,0.256147,0.306900
+3,10,0.999609,0.998046,0.999805,0.998536,0.209223,0.209092,0.209238,0.200800

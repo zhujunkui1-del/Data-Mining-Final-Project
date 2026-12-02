@@ -12,7 +12,7 @@
 | 目录 | 职责说明 | 输入路径 | 输出路径 |
 | :--- | :--- | :--- | :--- |
 | `src/etl/` | 原始日志审计、宏观统计、用户特征构建和数据摘要图生成 | `RAW_USER_CSV` 或 `淘宝应用上的用户行为数据/tianchi_mobile_recommend_train_user.csv` | `data/processed/*`、`reports/figures/*` |
-| `src/models/` | 特征缩放变换、多算法聚类评估对比与报告静态图表导出 | `data/processed/user_features.csv` | `models/*.joblib`、`reports/*` |
+| `src/models/` | 特征变换、K-means/GMM 聚类比较、画像统计和评估图导出 | `data/processed/user_features.csv` | `models/*.joblib`、`reports/tables/*`、`reports/figures/*` |
 | `src/dashboard/` | 基于 Streamlit 的交互式用户画像可视化看板 | `data/processed/*`、`models/*`、`reports/*` | 本地 Web 页面 |
 
 ## 3. ETL 脚本说明
@@ -32,3 +32,25 @@
 - 漏斗描述同一时期的用户行为共现。数据时间精度为小时，且没有订单号或会话 ID，不能据此解释为严格的事件顺序或因果转化。
 - `user_features.pv_to_buy_rate` 和 `intent_to_buy_rate` 是带平滑项的事件次数比值，不是概率，可能大于 1。
 - 原始 CSV 只读；清洗和统计脚本不生成大型明细副本。审计报告仅记录源文件名，不记录个人机器的绝对路径。
+
+## 5. 聚类比较基线
+
+`src/models/01_compare_clustering.py` 从 `user_features.csv` 读取 10,000 个用户的特征，排除 `user_id`、`total_events`、`avg_daily_events` 和 `has_buy`，对计数特征及可能大于 1 的 `intent_to_buy_rate` 做 `log1p`，再用 `StandardScaler` 标准化。脚本以固定 `RANDOM_STATE` 比较 K-means 和对角协方差 Gaussian Mixture，候选 K 为 2 到 8。
+
+每个候选结果包含抽样轮廓系数（最多 1,000 个样本）、Calinski-Harabasz 指数、Davies-Bouldin 指数、簇大小；K-means 另有 inertia，Gaussian Mixture 另有 AIC/BIC。簇编号按平均购买次数从高到低重排，方便多次运行后保持编号可解释。指标用于比较，不由脚本自动选定最终模型。
+
+运行命令：
+
+```bash
+python src/models/01_compare_clustering.py
+```
+
+输出 `reports/tables/cluster_metrics.csv`、`cluster_profiles.csv`、`cluster_assignments.csv`、`reports/figures/cluster_metric_comparison.png` 和 `models/cluster_candidates.joblib`。
+
+`src/models/02_feature_sensitivity.py` 比较体量型特征与行为构成型特征两种输入方案，仍以 K-means 和 Gaussian Mixture、K=2 至 8 评估。它用于检查分群结果是否主要由行为量大小驱动；不能替代对最终簇画像和业务问题的人工判断。画像表还记录簇用户数/占比、购买用户占比、原始行为均值及用户平均行为构成占比。脚本计算同 K 下不同特征方案、不同算法的调整兰德指数（ARI），用于量化标签分配的一致程度；ARI 衡量一致性，不是模型质量分数。
+
+该脚本输出 `reports/tables/feature_sensitivity_metrics.csv`、`feature_sensitivity_profiles.csv`、`feature_sensitivity_assignments.csv`、`feature_sensitivity_agreement.csv`、`reports/figures/cluster_feature_set_sensitivity.png`、`behavior_mix_kmeans_k3_profile.png` 和 `models/feature_sensitivity_candidates.joblib`。K=3 行为构成候选图展示簇内平均行为占比及购买用户占比，仅作画像辅助。
+
+`src/models/03_export_recommended_segmentation.py` 使用保存的行为构成型 K-means K=3 候选模型和标准化器，为 10,000 个用户重新计算标签，并核对其与敏感性分析保存的候选标签一致后，导出 `reports/tables/recommended_segment_assignments.csv`、具名画像 `recommended_segment_profiles.csv` 和 `models/recommended_user_segmenter.joblib`。脚本将候选模型固化为当前建议模型，不改变候选比较表。
+
+`src/models/04_cluster_seed_stability.py` 在同一行为构成型特征和标准化器下，以 10 个随机种子分别重复拟合 K-means K=2、K=3，比较两两 ARI、与已保存候选标签的 ARI、抽样轮廓系数和簇画像变化。运行该脚本前先运行脚本 03，生成推荐模型包。结果写入 `reports/tables/cluster_seed_stability_runs.csv`、`cluster_seed_stability_summary.csv` 和 `cluster_seed_stability_profiles.csv`。
