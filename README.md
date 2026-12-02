@@ -96,5 +96,6 @@ streamlit run src/dashboard/app.py
 
 - 代码与跨平台协作约定见 [代码规范](docs/coding_standards.md)。
 - 清洗结果与特征表接口见 [数据契约](docs/data_contract.md)。
+- 课程论文整合稿见 `reports/数据挖掘大作业报告_整合稿.docx` 和同名 PDF；工作交接内容见 `docs/handoff_summary.md`，过程记录见 `数据集清洗日志.txt`。
 - 原始数据、`.venv/`、缓存和 `dist/` 输出不提交到仓库。
 - 建议分支：`feat/etl`、`feat/modeling`、`feat/dashboard`、`docs/report`。
