@@ -15,8 +15,12 @@ REPORTS_DIR = PROJECT_ROOT / "reports"
 FIGURES_DIR = REPORTS_DIR / "figures"
 TABLES_DIR = REPORTS_DIR / "tables"
 
-# Raw input file, overridable via environment variable RAW_USER_CSV
-DEFAULT_RAW_USER_CSV = RAW_DATA_DIR / "tianchi_mobile_recommend_train_user.csv"
+# Shared source CSV is tracked with Git LFS; still overridable for local copies.
+DEFAULT_RAW_USER_CSV = (
+    PROJECT_ROOT
+    / "淘宝应用上的用户行为数据"
+    / "tianchi_mobile_recommend_train_user.csv"
+)
 RAW_USER_CSV = Path(os.getenv("RAW_USER_CSV", str(DEFAULT_RAW_USER_CSV)))
 
 # Processed deliverables produced by src/etl/

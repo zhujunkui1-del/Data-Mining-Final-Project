@@ -1,6 +1,5 @@
 # Normalize text files to LF across Linux, Windows, and macOS
 * text=auto eol=lf
-
 *.py text eol=lf
 *.md text eol=lf
 *.toml text eol=lf
@@ -11,7 +10,6 @@
 *.yaml text eol=lf
 .gitignore text eol=lf
 .gitattributes text eol=lf
-
 # Treat binary files explicitly as binary
 *.png binary
 *.jpg binary
@@ -27,3 +25,4 @@
 *.zip binary
 *.joblib binary
 *.pkl binary
+淘宝应用上的用户行为数据/tianchi_mobile_recommend_train_user.csv filter=lfs diff=lfs merge=lfs -text
