@@ -89,6 +89,14 @@ def _user_activity_summary(user_event_counts: Counter[str]) -> dict[str, Any]:
     }
 
 
+def _portable_source_reference(raw_csv: Path) -> str:
+    """Return a repository-relative path or a filename, never a machine path."""
+    try:
+        return raw_csv.resolve().relative_to(PROJECT_ROOT.resolve()).as_posix()
+    except ValueError:
+        return raw_csv.name
+
+
 def audit_raw_data(
     raw_csv: Path = RAW_USER_CSV,
     chunk_size: int = CHUNK_SIZE,
@@ -265,7 +273,7 @@ def audit_raw_data(
         "audit_only": True,
         "raw_data_modified": False,
         # Keep machine-specific absolute paths out of the shared JSON report.
-        "source_file": raw_csv.name,
+        "source_file": _portable_source_reference(raw_csv),
         "source_file_path_config": "RAW_USER_CSV environment variable or project default",
         "source_size_bytes": raw_csv.stat().st_size,
         "expected_rows_by_contract": CONTRACT_ROW_COUNT,

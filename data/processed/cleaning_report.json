@@ -1,8 +1,8 @@
 {
-  "audit_timestamp_utc": "2026-12-02T09:42:47.194204+00:00",
+  "audit_timestamp_utc": "2026-12-02T13:35:06.832949+00:00",
   "audit_only": true,
   "raw_data_modified": false,
-  "source_file": "tianchi_mobile_recommend_train_user.csv",
+  "source_file": "淘宝应用上的用户行为数据/tianchi_mobile_recommend_train_user.csv",
   "source_file_path_config": "RAW_USER_CSV environment variable or project default",
   "source_size_bytes": 531976135,
   "expected_rows_by_contract": 12256906,

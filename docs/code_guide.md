@@ -11,7 +11,7 @@
 
 | 目录 | 职责说明 | 输入路径 | 输出路径 |
 | :--- | :--- | :--- | :--- |
-| `src/etl/` | 原始日志审计、宏观统计、用户特征构建和数据摘要图生成 | `RAW_USER_CSV` 或 `data/raw/*.csv` | `data/processed/*`、`reports/figures/*` |
+| `src/etl/` | 原始日志审计、宏观统计、用户特征构建和数据摘要图生成 | `RAW_USER_CSV` 或 `淘宝应用上的用户行为数据/tianchi_mobile_recommend_train_user.csv` | `data/processed/*`、`reports/figures/*` |
 | `src/models/` | 特征缩放变换、多算法聚类评估对比与报告静态图表导出 | `data/processed/user_features.csv` | `models/*.joblib`、`reports/*` |
 | `src/dashboard/` | 基于 Streamlit 的交互式用户画像可视化看板 | `data/processed/*`、`models/*`、`reports/*` | 本地 Web 页面 |
 

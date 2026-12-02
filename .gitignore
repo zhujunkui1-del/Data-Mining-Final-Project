@@ -1,6 +1,6 @@
-# Existing raw data path used by teammates
-淘宝应用上的用户行为数据/tianchi_mobile_recommend_train_user.csv
+# The authorized shared source CSV is tracked with Git LFS; ignore other files in this folder.
 淘宝应用上的用户行为数据/*
+!淘宝应用上的用户行为数据/tianchi_mobile_recommend_train_user.csv
 
 # Raw data (large files must NOT be committed to Git)
 data/raw/*

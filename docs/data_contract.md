@@ -4,7 +4,7 @@
 
 ## 1. 原始输入
 
-- 文件路径：`data/raw/tianchi_mobile_recommend_train_user.csv`
+- 文件路径：`淘宝应用上的用户行为数据/tianchi_mobile_recommend_train_user.csv`（项目共享副本使用 Git LFS；本机其他副本可通过 `RAW_USER_CSV` 覆盖）
 - 数据规模：12,256,906 行、6 列，约 508 MB，涵盖 10,000 名独立用户
 - 时间跨度：`2014-11-18 00` 至 `2014-12-18 23`
 - 字段列表：`user_id, item_id, behavior_type, user_geohash, item_category, time`
@@ -103,4 +103,4 @@
 
 ## 4. 脚本与提交说明
 
-清洗脚本放在 `src/etl/` 下，建议按执行顺序命名为 `01_audit_clean.py`、`02_build_macro_stats.py` 和 `03_build_user_features.py`。提交前请用 `git status` 确认未包含 `data/raw/` 下的原始大文件。
+清洗脚本放在 `src/etl/` 下，建议按执行顺序命名为 `01_audit_clean.py`、`02_build_macro_stats.py` 和 `03_build_user_features.py`。原始 CSV 在项目根目录的 `淘宝应用上的用户行为数据/` 中通过 Git LFS 跟踪；其他本机原始数据和临时文件不要加入 Git。提交前请用 `git status` 检查暂存内容。

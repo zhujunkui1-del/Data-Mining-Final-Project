@@ -29,7 +29,7 @@
 ```text
 Data-Mining-Final-Project/
 ├── data/
-│   ├── raw/                 # 原始 CSV 与压缩包，不提交至仓库
+│   ├── raw/                 # 其他本地原始输入（忽略，不提交）
 │   └── processed/           # 清洗与聚合后的轻表，总大小控制在 2 MB 以内
 ├── src/
 │   ├── config.py            # 公共路径、时间口径、随机种子与字体配置
@@ -41,6 +41,8 @@ Data-Mining-Final-Project/
 │   ├── figures/             # 论文和 PPT 用图
 │   └── tables/              # 评估指标与分群统计表
 ├── docs/                    # 数据契约、代码规范、代码说明与操作手册
+├── 淘宝应用上的用户行为数据/
+│   └── tianchi_mobile_recommend_train_user.csv  # 获准共享的数据，使用 Git LFS
 ├── dist/                    # 软件打包与最终交付目录
 ├── 模板和要求/               # 课程模板与作业要求
 ├── 样例/                    # 往届参考样例
@@ -51,7 +53,7 @@ Data-Mining-Final-Project/
 └── README.md
 ```
 
-原始数据放入 `data/raw/`，清洗和聚合结果写入 `data/processed/`。原始数据目录保持只读，大文件不提交到 Git；处理时使用流式或分块读取，避免生成额外的大型中间明细文件。
+项目共享数据位于 `淘宝应用上的用户行为数据/tianchi_mobile_recommend_train_user.csv`，由 Git LFS 跟踪。克隆后如未自动下载 LFS 对象，可运行 `git lfs install` 和 `git lfs pull`。其他本机数据可放入被忽略的 `data/raw/`，并通过 `RAW_USER_CSV` 指定。所有原始数据保持只读；处理时使用流式或分块读取，避免生成额外的大型中间明细文件。
 
 ## 环境搭建
 
@@ -79,7 +81,7 @@ pip install -r requirements.txt
 
 ## 运行顺序
 
-1. 将解压后的 `tianchi_mobile_recommend_train_user.csv` 放入 `data/raw/`。
+1. 确认 Git LFS 已下载 `淘宝应用上的用户行为数据/tianchi_mobile_recommend_train_user.csv`；如存放在其他位置，通过 `RAW_USER_CSV` 覆盖路径。
 2. 按 [数据契约](docs/data_contract.md) 运行 `src/etl/` 中的脚本，生成清洗报告、用户特征表和宏观统计表。
 3. 运行 `src/models/` 中的建模脚本，将模型保存到 `models/`，图表和统计表导出到 `reports/`。
 4. 启动本地交互看板：
