@@ -99,6 +99,8 @@
 | 作息大促 | `d12_buy_ratio` | float | 12 月 12 日购买数占 `buy_cnt` 的比例，无购买填 `0.0` |
 | 定位习惯 | `geohash_ratio` | float | `user_geohash` 非空记录数占 `total_events` 的比例 |
 
+其中 `pv_to_buy_rate = buy_cnt / (pv_cnt + 1)` 和 `intent_to_buy_rate = buy_cnt / (cart_cnt + fav_cnt + 1)` 是带平滑项的行为次数比值，不是概率，可能大于 1；其余占比字段按对应事件数除以 `total_events` 或 `buy_cnt` 计算，分母为 0 时填 `0.0`。
+
 ## 4. 脚本与提交说明
 
 清洗脚本放在 `src/etl/` 下，建议按执行顺序命名为 `01_audit_clean.py`、`02_build_macro_stats.py` 和 `03_build_user_features.py`。提交前请用 `git status` 确认未包含 `data/raw/` 下的原始大文件。
