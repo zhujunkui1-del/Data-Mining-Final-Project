@@ -163,3 +163,39 @@
 - 做法：用户告知已取得赛事方公开共享许可；将 CSV 配置为 Git LFS 跟踪，默认路径改为项目根目录下的共享数据目录，并在 .gitignore 中只放行该文件，其他同目录文件和 data/raw 仍忽略。
 - 上传结果：CSV 已作为 LFS 对象上传至 feat/etl，Git 提交为 f24ded8，文件大小 531,976,135 字节；仓库中的 Git 对象是 LFS 指针，不是普通 Git blob。
 - 共享路径：淘宝应用上的用户行为数据/tianchi_mobile_recommend_train_user.csv；其他目录文件仍忽略，脚本默认路径已指向此相对路径。
+
+### 2026-12-02：用户分群模型基线比较
+
+- 目的：为用户分群提供可复现的候选模型结果，让模型负责人结合指标、群体规模和画像选择最终方案。
+- 做法：在 feat/modeling 分支编写 src/models/01_compare_clustering.py；从 user_features.csv 使用 20 个行为/活跃/类别/比例特征，不将 user_id、total_events、avg_daily_events、has_buy 作为聚类输入。对计数特征和 intent_to_buy_rate 使用 log1p，再以 StandardScaler 标准化；比较 K-means 与对角协方差 Gaussian Mixture，K=2 至 8。轮廓系数采用固定随机种子的 1,000 人抽样，另计算 Calinski-Harabasz、Davies-Bouldin、K-means inertia 和 GMM AIC/BIC。
+- 结果：脚本已运行，14 个候选模型均完成拟合并输出标签、指标、群体画像、候选模型文件和指标图。K-means 在 K=2 的抽样轮廓系数最高（0.265850，CH=3164.47，DB=1.655）；GMM 在 K=2 的抽样轮廓系数最高（0.226435，CH=2827.57，DB=1.776），GMM 的最低 BIC 出现在 K=7。不同指标偏好的 K 不完全相同，因此脚本不自动选最终模型。
+- 初步画像：K-means K=2 将用户分为 6,604 人和 3,396 人两组；均值 total_events 分别约 1,699 和 305，均值 buy_cnt 分别约 17.0 和 2.27，当前基线主要体现活跃度/购买量差异。此结果仅用于复核和特征敏感性分析，不作为最终人群结论。
+- 输出：reports/tables/cluster_metrics.csv、cluster_profiles.csv、cluster_assignments.csv、reports/figures/cluster_metric_comparison.png 和 models/cluster_candidates.joblib。
+
+### 2026-12-02：聚类特征敏感性分析
+
+- 目的：检查初步分群是否主要由行为总量驱动，并判断改变特征口径或聚类算法后，用户分组是否大体一致。
+- 做法：编写 src/models/02_feature_sensitivity.py，分别用体量型特征和行为构成型特征比较 K-means/GMM、K=2 至 8；使用同一随机种子和 1,000 用户轮廓系数抽样口径。画像表统计各群体人数、购买用户比例、事件与行为均值、簇内平均行为构成；另对每个 K 的四组候选标签配对计算调整兰德指数（ARI）。ARI 只衡量两套分组是否一致，不作为聚类质量分数。
+- 结果：两种特征方案及两种算法下，K=2 的抽样轮廓系数均为该方案范围内最高。K-means 体量型 K=2 为 0.265850，行为构成型 K=2 为 0.256147。K-means 两种特征方案的 K=2 标签 ARI=0.8159，说明粗粒度两群分配较接近；K=3 标签 ARI=0.4064，说明更细分群体对特征选择较敏感。同特征方案下，K=2 的 K-means/GMM 标签 ARI 分别为 0.6736（体量型）和 0.6048（行为构成型）。这些数值说明模型方法与特征口径会影响用户归组，不能只根据 K=2 的最高轮廓系数断言最终方案。
+- 候选画像：行为构成型 K-means K=3 的轮廓系数为 0.209238，低于 K=2，但画像显示三种可解释差异：簇0占 59.5%，购买用户占 99.9%，平均总事件 1,827.9、购买 17.28 次，用户平均浏览/收藏/加购/购买占比分别为 94.3%/1.8%/2.8%/1.2%；簇1占 20.4%，购买用户占 100%，平均总事件 299.1、购买 7.63 次，购买行为占比为 3.2%；簇2占 20.1%，购买用户占 44.9%，平均总事件 385.9、购买 0.92 次，浏览占比 96.3%、购买占比 0.4%。可暂称高活跃高购买频次、购买占比相对较高、浏览为主且购买较少三类；这些是描述性标签，不代表因果机制，也不是最终模型结论。
+- 结果文件：生成/更新 28 个同 K 标签配对的 `reports/tables/feature_sensitivity_agreement.csv`、指标表、画像表、10,000 用户标签表、候选模型包，以及 `reports/figures/cluster_feature_set_sensitivity.png` 和 `behavior_mix_kmeans_k3_profile.png`。画像图已目视核对，中文标签、群体人数、购买用户比例和行为构成均可辨认。
+
+### 2026-12-02：形成当前建模方案建议
+
+- 目的：把候选指标、群体画像和一致性复核合在一起，给课程报告一个与题目相符且说明限制的建模方案。
+- 做法：综合比较 K=2 的较高内部指标与较高跨特征标签一致性，以及 K=3 对购买行为构成差异的可解释性；将 K=3 与 K=2 的适用侧重点和分群局限写入建模结果初稿。
+- 结果：建议暂以行为构成型 K-means K=3 作为解释性主方案、K=2 作为稳健对照，同时如实说明 K=2 轮廓系数更高，K=3 标签对特征/算法较敏感。新增 `docs/modeling_results_draft.md`，包含方法、指标表、群体画像、方案建议、复现命令和数据解释边界；README 增加该结果稿入口，docs/code_guide.md 补充敏感性脚本输出和 ARI 口径。
+
+### 2026-12-02：导出建议分群结果
+
+- 目的：将用于报告解释的候选方案转成可供后续分析和看板读取的用户标签表、具名画像和模型文件。
+- 做法：编写 `src/models/03_export_recommended_segmentation.py`，从候选模型包读取行为构成型 K-means K=3 模型与标准化器；按相同 16 个特征公式重新生成模型输入，并将重新预测的标签与 `feature_sensitivity_assignments.csv` 按 user_id 一一核对。模型包保存特征列顺序、训练数据中位数填充值、标准化器、拟合模型、标签映射和群体名称；脚本提供 `predict_segments` 函数以便后续按同一口径预测用户特征表。
+- 结果：核对 10,000 名用户的 3 类标签全部与候选结果一致；输出 `reports/tables/recommended_segment_assignments.csv`、`recommended_segment_profiles.csv` 和 `models/recommended_user_segmenter.joblib`。README、代码指南和建模结果初稿补充复现命令与文件说明。
+
+### 2026-12-02：K-means 随机初始化稳定性复核
+
+- 目的：确认 K=2、K=3 的分群不是由某一次随机初始化偶然产生，并区分随机种子影响与此前发现的特征方案/算法差异。
+- 做法：编写 `src/models/04_cluster_seed_stability.py`，在相同的行为构成型特征、训练中位数填补和标准化器下，对 K=2、K=3 分别用 10 个随机种子重跑 K-means；每次 `n_init=20`。统计候选标签及运行间 ARI、固定抽样口径的轮廓系数、最小簇占比，并记录每次拟合的簇人数和行为画像。
+- 结果：K=2 两两 ARI 均值 0.998574、最小 0.995506；K=3 两两 ARI 均值 0.999609、最小 0.998046。K=3 轮廓系数均值 0.209223，范围 0.209092–0.209238；最小簇占比最低为 20.08%。三个簇人数分别只在 5,943–5,948、2,044–2,047、2,008–2,010 间波动，平均购买次数画像保持稳定。
+- 结论：K=3 在当前 K-means、行为构成型特征设定下对随机初始化稳定；但 K=3 在不同特征方案或 K-means/GMM 之间的 ARI 较低，算法和特征口径敏感性仍然存在。因此继续将 K=3 用作解释性主方案、K=2 用作内部指标较优的对照，不把稳定性夸大为对所有建模选择都稳健。
+- 输出：生成 `reports/tables/cluster_seed_stability_runs.csv`、`cluster_seed_stability_summary.csv` 和 `cluster_seed_stability_profiles.csv`；README、代码指南与建模结果初稿补充运行顺序、结果和解释。
