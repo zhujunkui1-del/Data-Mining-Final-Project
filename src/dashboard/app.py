@@ -50,11 +50,16 @@ def _full_width_kwargs(widget_fn: Any) -> dict[str, Any]:
 
 
 def _show_chart(fig: go.Figure) -> None:
+    kwargs = _full_width_kwargs(st.plotly_chart)
+    params = inspect.signature(st.plotly_chart).parameters
+    layout_height = getattr(fig.layout, "height", None)
+    if "height" in params and isinstance(layout_height, (int, float)):
+        kwargs["height"] = int(layout_height)
     st.plotly_chart(
         fig,
         theme="streamlit",
         config={"displaylogo": False},
-        **_full_width_kwargs(st.plotly_chart),
+        **kwargs,
     )
 
 
@@ -107,6 +112,12 @@ def _inject_custom_css() -> None:
             border: 1px solid rgba(148, 163, 184, 0.28);
             border-radius: 10px;
             padding: 12px 16px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+        div[data-testid="stMetric"]:hover {
+            transform: translateY(-3px);
+            border-color: rgba(37, 99, 235, 0.45);
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
         }
         .page-header {
             margin: 0 0 16px 0;
@@ -133,6 +144,24 @@ def _inject_custom_css() -> None:
             padding: 16px 18px;
             height: 100%;
             box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+            transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+        }
+        .persona-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+        }
+        div[data-testid="stButton"] > button {
+            transition: transform 0.14s ease, box-shadow 0.18s ease;
+        }
+        div[data-testid="stButton"] > button:active {
+            transform: scale(0.97);
+        }
+        @media (prefers-reduced-motion: reduce) {
+            div[data-testid="stMetric"],
+            .persona-card,
+            div[data-testid="stButton"] > button {
+                transition: none !important;
+            }
         }
         .persona-card h4 {
             color: var(--text-color);
@@ -215,7 +244,7 @@ def render_macro_page(macro: dict[str, Any], users: pd.DataFrame) -> None:
     st.subheader("31 天行为趋势与双十二波动")
     view_mode = st.radio(
         "趋势视图",
-        ["双轴叠加：总行为量与购买量", "单指标自由切换"],
+        ["双轴叠加：总行为量与购买量", "动态播放：31 天行为演进", "单指标自由切换"],
         horizontal=True,
     )
 
@@ -261,6 +290,136 @@ def render_macro_page(macro: dict[str, Any], users: pd.DataFrame) -> None:
             title="12-11 蓄水拉升与 12-12 购买爆发对比",
             xaxis_title="日期",
             height=400,
+        )
+    elif view_mode.startswith("动态播放"):
+        dates = daily["date"].tolist()
+        max_ev = float(daily["total_events"].max()) * 1.14
+        max_buy = float(daily["buy_cnt"].max()) * 1.18
+
+        fig_daily = make_subplots(specs=[[{"secondary_y": True}]])
+        fig_daily.add_trace(
+            go.Bar(
+                x=dates[:1],
+                y=daily["total_events"].iloc[:1],
+                name="每日总行为量",
+                marker_color="#2563EB",
+                opacity=0.40,
+            ),
+            secondary_y=False,
+        )
+        fig_daily.add_trace(
+            go.Scatter(
+                x=dates[:1],
+                y=daily["buy_cnt"].iloc[:1],
+                name="每日购买次数",
+                mode="lines+markers",
+                line={"color": "#059669", "width": 2.6},
+                marker={"size": 6},
+            ),
+            secondary_y=True,
+        )
+
+        frames = [
+            go.Frame(
+                name=dates[i],
+                data=[
+                    go.Bar(
+                        x=dates[: i + 1],
+                        y=daily["total_events"].iloc[: i + 1],
+                        marker_color=[
+                            "#EA580C" if d == D12_DAY_DATE else "#2563EB" for d in dates[: i + 1]
+                        ],
+                        opacity=0.45,
+                    ),
+                    go.Scatter(
+                        x=dates[: i + 1],
+                        y=daily["buy_cnt"].iloc[: i + 1],
+                        mode="lines+markers",
+                        line={"color": "#059669", "width": 2.6},
+                        marker={"size": 6},
+                    ),
+                ],
+                traces=[0, 1],
+            )
+            for i in range(len(dates))
+        ]
+        fig_daily.frames = frames
+
+        slider_steps = [
+            {
+                "label": d[5:],
+                "method": "animate",
+                "args": [
+                    [d],
+                    {
+                        "mode": "immediate",
+                        "frame": {"duration": 0, "redraw": True},
+                        "transition": {"duration": 0},
+                    },
+                ],
+            }
+            for d in dates
+        ]
+        fig_daily.update_xaxes(
+            type="category",
+            categoryorder="array",
+            categoryarray=dates,
+            range=[-0.5, len(dates) - 0.5],
+            title_text="日期",
+        )
+        fig_daily.update_yaxes(title_text="总行为量", range=[0, max_ev], secondary_y=False)
+        fig_daily.update_yaxes(title_text="购买次数", range=[0, max_buy], secondary_y=True)
+        fig_daily.update_layout(
+            **{**PLOTLY_BASE_LAYOUT, "margin": {"l": 30, "r": 20, "t": 54, "b": 85}},
+            title="点击左下角播放按钮，查看 31 天行为量与购买量逐日演进",
+            height=450,
+            updatemenus=[
+                {
+                    "type": "buttons",
+                    "direction": "left",
+                    "x": 0.0,
+                    "y": -0.22,
+                    "xanchor": "left",
+                    "yanchor": "top",
+                    "showactive": False,
+                    "buttons": [
+                        {
+                            "label": "▶ 播放",
+                            "method": "animate",
+                            "args": [
+                                None,
+                                {
+                                    "frame": {"duration": 220, "redraw": True},
+                                    "fromcurrent": True,
+                                    "transition": {"duration": 100},
+                                },
+                            ],
+                        },
+                        {
+                            "label": "⏸ 暂停",
+                            "method": "animate",
+                            "args": [
+                                [None],
+                                {
+                                    "mode": "immediate",
+                                    "frame": {"duration": 0, "redraw": False},
+                                    "transition": {"duration": 0},
+                                },
+                            ],
+                        },
+                    ],
+                }
+            ],
+            sliders=[
+                {
+                    "active": 0,
+                    "x": 0.18,
+                    "y": -0.18,
+                    "len": 0.82,
+                    "currentvalue": {"prefix": "当前日期：", "visible": True, "xanchor": "right"},
+                    "steps": slider_steps,
+                }
+            ],
         )
     else:
         metric_map = {
@@ -1114,6 +1273,7 @@ def render_user_lookup_page(
         def _apply_preset(preset_name: str) -> None:
             for key, val in SIMULATOR_PRESETS[preset_name].items():
                 st.session_state[key] = val
+            st.session_state["pending_preset_toast"] = preset_name
 
         st.caption("点击下方预设可一键体验三类典型人设，也可手动调节任意滑块观察模型与红星落点变化。")
         p_cols = st.columns(len(SIMULATOR_PRESETS))
@@ -1193,6 +1353,10 @@ def render_user_lookup_page(
         pred = predict_single_user(raw_input, artifact, pca)
         p_cid = pred["segment_id"]
         p_meta = SEGMENT_STYLES_K3[p_cid]
+
+        pending_preset = st.session_state.pop("pending_preset_toast", None)
+        if pending_preset:
+            st.toast(f"已切换预设「{pending_preset}」→ 归类为群 {p_cid} · {pred['segment_name']}")
 
         st.markdown(
             f"""
