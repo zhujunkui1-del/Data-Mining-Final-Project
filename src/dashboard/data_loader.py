@@ -52,60 +52,59 @@ SEGMENT_STYLES_K3: dict[int, dict[str, str]] = {
         "color": "#2563EB",
         "tag": "高频活跃 · 广泛探索 · 稳定购买",
         "summary": (
-            "用户规模最大，月均活跃 25.4 天、总行为 1,828 次、购买 17.3 次，"
-            "交互类目广度与近期活跃度均居三群首位，购买用户占比达 99.88%。"
+            "平台规模最大的主力人群，月均活跃 25.4 天、购买 17.3 次，"
+            "交互类目最广且近期复购间隔最短，购买用户占比达 99.88%。"
         ),
         "strategy": (
-            "聚焦长期留存与品类拓展：优化会员权益、常态化上新触达与跨类目搭配推荐，"
-            "避免过度依赖无门槛低价补贴。"
+            "以会员留存与跨类目拓展为核心，通过新品优先触达和搭配推荐提升黏性，"
+            "减少无差别低价券消耗。"
         ),
     },
     1: {
         "name": "活跃量较低但购买占比较高",
         "short_name": "低活跃高购占比",
         "color": "#059669",
-        "tag": "轻量浏览 · 高购买占比 · 双十二集中度高",
+        "tag": "轻量浏览 · 高购买占比 · 双十二集中",
         "summary": (
-            "月均活跃 13.1 天、总行为 299 次，但购买用户占比达 100%，"
-            "用户平均购买占比达 3.21%（居三群首位），加购占比 3.50%，"
-            "且双十二期间行为占比达 14.80% 显著高于其余两群。"
+            "月均活跃 13.1 天、总行为 299 次，但全部产生过购买，购买行为占比 3.21% 居三群之首，"
+            "双十二期间行为占比 14.80% 显著偏高。"
         ),
         "strategy": (
-            "缩短搜索与加购到下单路径：加强精准检索排序、常购复购提醒与大促前置清单触达，"
-            "兼顾效率体验与节点促销转化。"
+            "缩短搜索加购到下单路径，优化精准检索排序与常购复购提醒，"
+            "在大促前置期定向推送清仓与满减清单。"
         ),
     },
     2: {
         "name": "浏览为主且购买参与较低",
         "short_name": "浏览为主低购",
         "color": "#64748B",
-        "tag": "浏览占比 96.3% · 低购买参与 · 间隔偏长",
+        "tag": "高浏览占比 · 低购买参与 · 间隔偏长",
         "summary": (
-            "月均行为 386 次但平均浏览占比高达 96.34%，仅 44.90% 的用户存在购买记录，"
-            "月均购买 0.92 次，最近一次购买距观察期末平均达 26.1 天。"
+            "月均行为 386 次但浏览占比高达 96.34%，仅 44.90% 有购买记录，"
+            "月均购买 0.92 次，最近一次购买间隔平均达 26.1 天。"
         ),
         "strategy": (
-            "分层促活与低成本转化：对已有收藏或加购记录的子集定向推送降价提醒与首单激励，"
-            "对纯浏览低活跃用户控制营销频次与成本。"
+            "优先激活已有加购或收藏记录的高潜子集，通过降价提醒与首单券促转化，"
+            "对纯浏览低活跃用户控制投放成本。"
         ),
     },
 }
 
 SEGMENT_STYLES_K2: dict[int, dict[str, str]] = {
     0: {
-        "name": "高活跃购买群（K=2 对照）",
+        "name": "高活跃购买群",
         "short_name": "高活跃购买群",
         "color": "#2563EB",
         "tag": "高频活跃 · 广泛探索 · 持续购买",
-        "summary": "K=2 稳健对照方案中的高活跃主力群体，活跃天数与购买频次明显偏高。",
+        "summary": "K=2 稳健对照方案中的高活跃主力群体，活跃天数与购买频次显著领先。",
         "strategy": "以会员留存、复购承接与跨类目推荐为主。",
     },
     1: {
-        "name": "较低活跃与弱购买群（K=2 对照）",
+        "name": "较低活跃与弱购买群",
         "short_name": "低活跃弱购买群",
         "color": "#EA580C",
         "tag": "中低活跃 · 购买参与偏弱",
-        "summary": "K=2 稳健对照方案中的低活跃群体，涵盖轻度购买与浏览为主用户。",
+        "summary": "K=2 稳健对照方案中的中低活跃群体，涵盖轻度购买与浏览为主两类用户。",
         "strategy": "区分已加购未买与纯浏览用户，实施分级触达与促活。",
     },
 }
@@ -113,18 +112,18 @@ SEGMENT_STYLES_K2: dict[int, dict[str, str]] = {
 FEATURE_LABELS_ZH: dict[str, str] = {
     "total_events": "总行为次数",
     "active_days": "活跃天数",
-    "avg_daily_events": "活跃日均行为数",
-    "recency_active": "最近活跃距今天数",
+    "avg_daily_events": "日均行为数",
+    "recency_active": "最近活跃间隔",
     "pv_cnt": "浏览次数",
     "fav_cnt": "收藏次数",
     "cart_cnt": "加购次数",
     "buy_cnt": "购买次数",
     "buy_days": "购买天数",
-    "has_buy": "是否产生购买",
-    "recency_buy": "最近购买距今天数",
-    "pv_to_buy_rate": "浏览购买次数比（平滑）",
+    "has_buy": "是否购买",
+    "recency_buy": "最近购买间隔",
+    "pv_to_buy_rate": "浏览购买次数比",
     "cart_fav_ratio": "加购收藏占比",
-    "intent_to_buy_rate": "意向购买次数比（平滑）",
+    "intent_to_buy_rate": "意向购买次数比",
     "unique_items": "交互商品数",
     "unique_categories": "交互类目数",
     "buy_categories": "购买类目数",
@@ -134,10 +133,70 @@ FEATURE_LABELS_ZH: dict[str, str] = {
     "d12_event_ratio": "双十二行为占比",
     "d12_buy_ratio": "双十二购买占比",
     "geohash_ratio": "开启定位占比",
-    "pv_share": "浏览行为占比",
-    "fav_share": "收藏行为占比",
-    "cart_share": "加购行为占比",
-    "buy_share": "购买行为占比",
+    "pv_share": "浏览占比",
+    "fav_share": "收藏占比",
+    "cart_share": "加购占比",
+    "buy_share": "购买占比",
+}
+
+SIMULATOR_PRESETS: dict[str, dict[str, int | float]] = {
+    "高频核心买家": {
+        "sim_active_days": 27,
+        "sim_pv": 1800,
+        "sim_fav": 35,
+        "sim_cart": 55,
+        "sim_buy": 20,
+        "sim_buy_days": 8,
+        "sim_rec_active": 0,
+        "sim_rec_buy": 3,
+        "sim_items": 700,
+        "sim_cats": 130,
+        "sim_buy_cats": 12,
+        "sim_top1_cat": 0.12,
+        "sim_night": 0.23,
+        "sim_weekend": 0.26,
+        "sim_d12_ev": 0.10,
+        "sim_d12_buy": 0.12,
+        "sim_geo": 0.35,
+    },
+    "轻量高购占比客": {
+        "sim_active_days": 12,
+        "sim_pv": 240,
+        "sim_fav": 3,
+        "sim_cart": 12,
+        "sim_buy": 10,
+        "sim_buy_days": 4,
+        "sim_rec_active": 2,
+        "sim_rec_buy": 4,
+        "sim_items": 90,
+        "sim_cats": 28,
+        "sim_buy_cats": 6,
+        "sim_top1_cat": 0.24,
+        "sim_night": 0.19,
+        "sim_weekend": 0.23,
+        "sim_d12_ev": 0.18,
+        "sim_d12_buy": 0.25,
+        "sim_geo": 0.32,
+    },
+    "浏览为主观望客": {
+        "sim_active_days": 11,
+        "sim_pv": 420,
+        "sim_fav": 8,
+        "sim_cart": 6,
+        "sim_buy": 0,
+        "sim_buy_days": 0,
+        "sim_rec_active": 4,
+        "sim_rec_buy": 32,
+        "sim_items": 170,
+        "sim_cats": 42,
+        "sim_buy_cats": 0,
+        "sim_top1_cat": 0.20,
+        "sim_night": 0.24,
+        "sim_weekend": 0.27,
+        "sim_d12_ev": 0.06,
+        "sim_d12_buy": 0.0,
+        "sim_geo": 0.28,
+    },
 }
 
 
