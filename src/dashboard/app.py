@@ -29,7 +29,8 @@ from src.dashboard.data_loader import (
 )
 
 PLOTLY_BASE_LAYOUT = {
-    "template": "plotly_white",
+    "paper_bgcolor": "rgba(0, 0, 0, 0)",
+    "plot_bgcolor": "rgba(0, 0, 0, 0)",
     "font": {"family": "Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif", "size": 13},
     "margin": {"l": 30, "r": 20, "t": 50, "b": 35},
     "legend": {"orientation": "h", "yanchor": "bottom", "y": 1.02, "xanchor": "right", "x": 1.0},
@@ -47,7 +48,12 @@ def _full_width_kwargs(widget_fn: Any) -> dict[str, Any]:
 
 
 def _show_chart(fig: go.Figure) -> None:
-    st.plotly_chart(fig, **_full_width_kwargs(st.plotly_chart))
+    st.plotly_chart(
+        fig,
+        theme="streamlit",
+        config={"displaylogo": False},
+        **_full_width_kwargs(st.plotly_chart),
+    )
 
 
 def _show_df(df: pd.DataFrame, hide_index: bool = True) -> None:
@@ -60,19 +66,39 @@ def _inject_custom_css() -> None:
         """
         <style>
         .block-container { padding-top: 1.5rem; padding-bottom: 2rem; }
+        [data-testid="stAppDeployButton"] { display: none; }
         div[data-testid="stMetric"] {
-            background: #F8FAFC;
-            border: 1px solid #E2E8F0;
+            background: var(--secondary-background-color);
+            border: 1px solid rgba(148, 163, 184, 0.28);
             border-radius: 10px;
             padding: 12px 16px;
         }
         .persona-card {
-            background: #FFFFFF;
-            border: 1px solid #E2E8F0;
+            background: var(--secondary-background-color);
+            color: var(--text-color);
+            border: 1px solid rgba(148, 163, 184, 0.28);
             border-radius: 12px;
             padding: 16px 18px;
             height: 100%;
-            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+        }
+        .persona-card h4 {
+            color: var(--text-color);
+            margin: 4px 0 8px 0;
+        }
+        .persona-meta {
+            font-size: 0.92rem;
+            color: var(--text-color);
+            opacity: 0.92;
+            margin: 0 0 8px 0;
+            line-height: 1.6;
+        }
+        .persona-desc {
+            font-size: 0.86rem;
+            color: var(--text-color);
+            opacity: 0.76;
+            margin: 0;
+            line-height: 1.55;
         }
         .persona-badge {
             display: inline-block;
@@ -273,6 +299,7 @@ def render_modeling_page(tables: dict[str, pd.DataFrame]) -> None:
             ["behavior_mix", "volume_profile"],
             default=["behavior_mix", "volume_profile"],
             format_func=lambda x: "行为构成型 (behavior_mix)" if x == "behavior_mix" else "体量型 (volume_profile)",
+            placeholder="请选择特征方案",
         )
     with col_f2:
         selected_algos = st.multiselect(
@@ -280,6 +307,7 @@ def render_modeling_page(tables: dict[str, pd.DataFrame]) -> None:
             ["kmeans", "gaussian_mixture"],
             default=["kmeans", "gaussian_mixture"],
             format_func=lambda x: "K-Means" if x == "kmeans" else "高斯混合模型 (GMM)",
+            placeholder="请选择聚类算法",
         )
 
     filtered = sens_m[
@@ -484,11 +512,11 @@ def render_persona_page(
             st.markdown(
                 f"""
                 <div class="persona-card" style="border-top: 4px solid {meta['color']};">
-                    <span class="persona-badge" style="background:{meta['color']}18; color:{meta['color']};">
+                    <span class="persona-badge" style="background:{meta['color']}24; color:{meta['color']};">
                         群 {cid} · {meta['tag']}
                     </span>
-                    <h4 style="margin:4px 0 8px 0;">{row['segment_name']}</h4>
-                    <p style="font-size:0.92rem; color:#334155; margin:0 0 8px 0;">
+                    <h4>{row['segment_name']}</h4>
+                    <p class="persona-meta">
                         <b>用户数</b>：{int(row['users']):,} 人（<b>{row['share']*100:.2f}%</b>）<br>
                         <b>购买用户占比</b>：{row['buyer_share']*100:.2f}%<br>
                         <b>月均总行为</b>：{row['mean_total_events']:.1f} 次 &nbsp;|&nbsp;
@@ -496,7 +524,7 @@ def render_persona_page(
                         <b>用户平均购买占比</b>：{row['mean_buy_share']*100:.2f}% &nbsp;|&nbsp;
                         <b>双十二行为占比</b>：{row['mean_d12_event_ratio']*100:.2f}%
                     </p>
-                    <p style="font-size:0.86rem; color:#475569; margin:0;">{meta['summary']}</p>
+                    <p class="persona-desc">{meta['summary']}</p>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -708,6 +736,7 @@ def render_user_lookup_page(
             uid_query = st.text_input(
                 "输入用户 ID（或点击右侧按钮随机抽样演示）",
                 key="uid_input",
+                placeholder="请输入用户 ID，例如 100001878",
             ).strip()
 
         matched = users[users["user_id"] == uid_query]
@@ -721,16 +750,16 @@ def render_user_lookup_page(
             st.markdown(
                 f"""
                 <div class="persona-card" style="border-left: 6px solid {meta['color']}; margin-bottom:14px;">
-                    <span class="persona-badge" style="background:{meta['color']}18; color:{meta['color']};">
+                    <span class="persona-badge" style="background:{meta['color']}24; color:{meta['color']};">
                         推荐主方案归属：群 {cid} · {u['segment_name']}
                     </span>
-                    <p style="margin:6px 0 4px 0; color:#1E293B;">
+                    <p class="persona-meta">
                         <b>用户 ID</b>：{u['user_id']} &nbsp;|&nbsp;
                         <b>活跃天数</b>：{int(u['active_days'])} / 31 天 &nbsp;|&nbsp;
                         <b>总行为数</b>：{int(u['total_events']):,} 次 &nbsp;|&nbsp;
                         <b>购买次数</b>：{int(u['buy_cnt'])} 次
                     </p>
-                    <p style="margin:0; font-size:0.88rem; color:#475569;">
+                    <p class="persona-desc">
                         <b>建议触达策略</b>：{meta['strategy']}
                     </p>
                 </div>
@@ -891,14 +920,14 @@ def render_user_lookup_page(
         st.markdown(
             f"""
             <div class="persona-card" style="border-left: 6px solid {p_meta['color']}; margin-top:10px;">
-                <span class="persona-badge" style="background:{p_meta['color']}18; color:{p_meta['color']};">
+                <span class="persona-badge" style="background:{p_meta['color']}24; color:{p_meta['color']};">
                     实时模型预测结果：群 {p_cid} · {pred['segment_name']}
                 </span>
-                <p style="margin:6px 0 4px 0; color:#1E293B;">
+                <p class="persona-meta">
                     模拟总行为 <b>{total_ev:,}</b> 次 · 购买占比 <b>{sim_buy/max(total_ev,1)*100:.2f}%</b> ·
                     加购占比 <b>{sim_cart/max(total_ev,1)*100:.2f}%</b>
                 </p>
-                <p style="margin:0; font-size:0.88rem; color:#475569;">
+                <p class="persona-desc">
                     <b>对应运营策略</b>：{p_meta['strategy']}
                 </p>
             </div>
