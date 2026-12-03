@@ -17,7 +17,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.config import D12_DAY_DATE, D12_PREHEAT_DATE
+from src.config import D12_DAY_DATE, D12_PREHEAT_DATE, RANDOM_STATE
 from src.dashboard.data_loader import (
     FEATURE_LABELS_ZH,
     SEGMENT_STYLES_K2,
@@ -35,12 +35,18 @@ PLOTLY_BASE_LAYOUT = {
     "plot_bgcolor": "rgba(0, 0, 0, 0)",
     "font": {"family": "Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif", "size": 13},
     "margin": {"l": 30, "r": 20, "t": 48, "b": 34},
-    "legend": {"orientation": "h", "yanchor": "bottom", "y": 1.02, "xanchor": "right", "x": 1.0},
+    "legend": {
+        "orientation": "h",
+        "yanchor": "bottom",
+        "y": 1.02,
+        "xanchor": "right",
+        "x": 1.0,
+    },
 }
 
 
 def _full_width_kwargs(widget_fn: Any) -> dict[str, Any]:
-    """Return modern width='stretch' on Streamlit >=1.50, or use_container_width on older versions."""
+    """Use modern width='stretch' or the older use_container_width parameter."""
     params = inspect.signature(widget_fn).parameters
     if "width" in params:
         return {"width": "stretch"}
@@ -76,6 +82,21 @@ def _show_df(
         height=exact_height,
         column_config=column_config,
         **kwargs,
+    )
+
+
+def _place_legend_below_plot(fig: go.Figure, bottom_margin: int = 135) -> None:
+    """Reserve separate space for axis labels and a wrapped legend."""
+    fig.update_layout(
+        legend={
+            "orientation": "h",
+            "yref": "container",
+            "yanchor": "bottom",
+            "y": 0.02,
+            "xanchor": "center",
+            "x": 0.5,
+        },
+        margin={"l": 30, "r": 20, "t": 58, "b": bottom_margin},
     )
 
 
@@ -278,6 +299,7 @@ def _build_daily_dual_fig(daily: pd.DataFrame) -> go.Figure:
         xaxis_title="日期",
         height=400,
     )
+    _place_legend_below_plot(fig)
     return fig
 
 
@@ -362,6 +384,7 @@ def _build_daily_anim_fig(daily: pd.DataFrame) -> go.Figure:
         **{**PLOTLY_BASE_LAYOUT, "margin": {"l": 30, "r": 20, "t": 54, "b": 85}},
         title="点击左下角播放按钮，查看 31 天行为量与购买量逐日演进",
         height=450,
+        showlegend=False,
         updatemenus=[
             {
                 "type": "buttons",
@@ -435,6 +458,7 @@ def _build_daily_single_fig(
         xaxis_title="日期",
         yaxis_title=label,
         height=390,
+        showlegend=False,
     )
     return fig
 
@@ -537,6 +561,7 @@ def _build_radar_fig(profiles: pd.DataFrame, is_k3: bool) -> go.Figure:
         polar={"radialaxis": {"visible": True, "range": [0, 1.05], "showticklabels": False}},
         height=420,
     )
+    _place_legend_below_plot(fig)
     return fig
 
 
@@ -550,7 +575,7 @@ def _build_pca_scatter_fig(
 ) -> go.Figure:
     styles = SEGMENT_STYLES_K3 if is_k3 else SEGMENT_STYLES_K2
     plot_users = (
-        users.sample(n=sample_n, random_state=42) if sample_n < len(users) else users
+        users.sample(n=sample_n, random_state=RANDOM_STATE) if sample_n < len(users) else users
     ).copy()
     plot_users["群名"] = plot_users[seg_col].map(
         {cid: f"群 {cid} · {styles[cid]['short_name']}" for cid in styles}
@@ -612,7 +637,9 @@ def _build_boxplot_fig(
 
 @st.cache_data(show_spinner=False)
 def _build_pca_background_sample(users: pd.DataFrame) -> pd.DataFrame:
-    bg = users[["pca_1", "pca_2", "segment_id"]].sample(n=2500, random_state=42).copy()
+    bg = users[["pca_1", "pca_2", "segment_id"]].sample(
+        n=2500, random_state=RANDOM_STATE
+    ).copy()
     bg["群名"] = bg["segment_id"].map(
         {k: f"群 {k} · {SEGMENT_STYLES_K3[k]['short_name']}" for k in SEGMENT_STYLES_K3}
     )
@@ -663,6 +690,7 @@ def _plot_pca_highlight(
         )
     )
     fig.update_layout(**PLOTLY_BASE_LAYOUT, height=370)
+    _place_legend_below_plot(fig)
     return fig
 
 
@@ -774,15 +802,18 @@ def render_macro_page(macro: dict[str, Any], users: pd.DataFrame) -> None:
                 ("有效记录数", f"{report['valid_rows']:,} 条，异常丢弃 0 条"),
                 (
                     "用户 / 商品 / 类目去重数",
-                    f"{report['unique_users']:,} / {report['unique_items']:,} / {report['unique_categories']:,}",
+                    f"{report['unique_users']:,} / {report['unique_items']:,} / "
+                    f"{report['unique_categories']:,}",
                 ),
                 (
                     "user_geohash 缺失",
-                    f"{report['missing_counts']['user_geohash']:,} 条，占比 {report['missing_rates']['user_geohash'] * 100:.2f}%，按缺失保留",
+                    f"{report['missing_counts']['user_geohash']:,} 条，占比 "
+                    f"{report['missing_rates']['user_geohash'] * 100:.2f}%，按缺失保留",
                 ),
                 (
                     "四列复合键重复记录",
-                    f"{report['exact_duplicate_rows']:,} 条，占比 {report['exact_duplicate_rate'] * 100:.2f}%，因小时粒度保留",
+                    f"{report['exact_duplicate_rows']:,} 条，占比 "
+                    f"{report['exact_duplicate_rate'] * 100:.2f}%，因小时粒度保留",
                 ),
                 ("时间范围", f"{report['time_min']} 至 {report['time_max']}"),
             ],
@@ -804,8 +835,16 @@ def render_modeling_page(tables: dict[str, pd.DataFrame]) -> None:
     seed_runs = tables["seed_runs"]
 
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("解释性主方案", "行为构成 K-Means · K=3", "轮廓系数 0.2092 · 最小群 20.1%")
-    c2.metric("稳健对照方案", "行为构成 K-Means · K=2", "轮廓系数 0.2561 · 最小群 30.8%")
+    c1.metric(
+        "解释性主方案 · 行为构成型",
+        "K-Means K=3",
+        "轮廓系数 0.2092 · 最小群 20.1%",
+    )
+    c2.metric(
+        "稳健对照方案 · 行为构成型",
+        "K-Means K=2",
+        "轮廓系数 0.2561 · 最小群 30.8%",
+    )
     c3.metric(
         "K=3 跨种子 ARI",
         f"{seed_sum.loc[seed_sum['k'] == 3, 'pairwise_ari_mean'].iloc[0]:.4f}",
@@ -867,7 +906,8 @@ def render_modeling_page(tables: dict[str, pd.DataFrame]) -> None:
         title="抽样轮廓系数 · 越高越好",
     )
     fig_sil.add_vline(x=3, line_dash="dash", line_color="#64748B")
-    fig_sil.update_layout(**PLOTLY_BASE_LAYOUT, height=330)
+    fig_sil.update_layout(**PLOTLY_BASE_LAYOUT, height=360)
+    _place_legend_below_plot(fig_sil)
 
     fig_db = px.line(
         filtered,
@@ -880,7 +920,8 @@ def render_modeling_page(tables: dict[str, pd.DataFrame]) -> None:
         title="Davies-Bouldin 指数 · 越低越好",
     )
     fig_db.add_vline(x=3, line_dash="dash", line_color="#64748B")
-    fig_db.update_layout(**PLOTLY_BASE_LAYOUT, height=330)
+    fig_db.update_layout(**PLOTLY_BASE_LAYOUT, height=360)
+    _place_legend_below_plot(fig_db)
 
     fig_ch = px.line(
         filtered,
@@ -893,7 +934,8 @@ def render_modeling_page(tables: dict[str, pd.DataFrame]) -> None:
         title="Calinski-Harabasz 指数 · 越高越好",
     )
     fig_ch.add_vline(x=3, line_dash="dash", line_color="#64748B")
-    fig_ch.update_layout(**PLOTLY_BASE_LAYOUT, height=330)
+    fig_ch.update_layout(**PLOTLY_BASE_LAYOUT, height=360)
+    _place_legend_below_plot(fig_ch)
 
     fig_min = px.line(
         filtered,
@@ -907,7 +949,8 @@ def render_modeling_page(tables: dict[str, pd.DataFrame]) -> None:
     )
     fig_min.update_yaxes(tickformat=".0%")
     fig_min.add_vline(x=3, line_dash="dash", line_color="#64748B")
-    fig_min.update_layout(**PLOTLY_BASE_LAYOUT, height=330)
+    fig_min.update_layout(**PLOTLY_BASE_LAYOUT, height=360)
+    _place_legend_below_plot(fig_min)
 
     agr_plot = sens_agr.copy()
     agr_labels = {
@@ -927,7 +970,8 @@ def render_modeling_page(tables: dict[str, pd.DataFrame]) -> None:
         labels={"k": "聚类数 K", "adjusted_rand_index": "调整兰德指数 ARI"},
         title="跨特征与跨算法标签一致度",
     )
-    fig_agr.update_layout(**PLOTLY_BASE_LAYOUT, height=350)
+    fig_agr.update_layout(**PLOTLY_BASE_LAYOUT, height=380)
+    _place_legend_below_plot(fig_agr)
 
     runs_plot = seed_runs.copy()
     runs_plot["方案"] = runs_plot["k"].map({2: "K=2 对照方案", 3: "K=3 推荐主方案"})
@@ -944,7 +988,8 @@ def render_modeling_page(tables: dict[str, pd.DataFrame]) -> None:
     )
     fig_seed.update_traces(marker={"size": 10})
     fig_seed.update_yaxes(range=[0.99, 1.001])
-    fig_seed.update_layout(**PLOTLY_BASE_LAYOUT, height=350)
+    fig_seed.update_layout(**PLOTLY_BASE_LAYOUT, height=410)
+    _place_legend_below_plot(fig_seed, bottom_margin=165)
 
     r1_c1, r1_c2 = st.columns(2)
     with r1_c1:
@@ -1018,13 +1063,28 @@ def render_persona_page(
     )
     is_k3 = scheme.startswith("K=3")
 
-    users = workspace["users"]
+    users = workspace["users"].copy()
     pca_var = tuple(workspace["pca_var_ratio"])
 
     if is_k3:
         profiles = tables["rec_profiles"].copy().sort_values("cluster")
         seg_col = "segment_id"
         styles = SEGMENT_STYLES_K3
+        selected_name_map = {
+            cid: info["name"] for cid, info in SEGMENT_STYLES_K3.items()
+        }
+        audience_presets = {
+            "高潜待转化：群 2 已加购或收藏但未购买": (
+                "unconverted",
+                2,
+                "audience_high_potential_unconverted_k3.csv",
+            ),
+            "大促活跃客：群 1 双十二行为占比超 20%": (
+                "d12_active",
+                1,
+                "audience_d12_focused_buyers_k3.csv",
+            ),
+        }
     else:
         sens_p = tables["sensitivity_profiles"]
         profiles = (
@@ -1041,6 +1101,23 @@ def render_persona_page(
         )
         seg_col = "segment_k2_id"
         styles = SEGMENT_STYLES_K2
+        selected_name_map = {
+            cid: info["name"] for cid, info in SEGMENT_STYLES_K2.items()
+        }
+        audience_presets = {
+            "低活跃待转化：群 1 已加购或收藏但未购买": (
+                "unconverted",
+                1,
+                "audience_low_activity_unconverted_k2.csv",
+            ),
+            "高活跃大促客：群 0 双十二行为占比超 20%": (
+                "d12_active",
+                0,
+                "audience_high_activity_d12_k2.csv",
+            ),
+        }
+    selected_name_col = "selected_segment_name"
+    users[selected_name_col] = users[seg_col].map(selected_name_map)
 
     cols = st.columns(len(profiles))
     for col, (_, row) in zip(cols, profiles.iterrows()):
@@ -1050,7 +1127,8 @@ def render_persona_page(
             st.markdown(
                 f"""
                 <div class="persona-card" style="border-top: 4px solid {meta['color']};">
-                    <span class="persona-badge" style="background:{meta['color']}24; color:{meta['color']};">
+                    <span class="persona-badge"
+                          style="background:{meta['color']}24; color:{meta['color']};">
                         群 {cid} · {meta['tag']}
                     </span>
                     <h4>{row['segment_name']}</h4>
@@ -1080,6 +1158,10 @@ def render_persona_page(
         sample_n = st.slider("散点抽样人数", 1000, 10000, 4000, step=1000)
         fig_pca = _build_pca_scatter_fig(users, pca_var, seg_col, is_k3, sample_n)
         _show_chart(fig_pca)
+        st.caption(
+            "每个点代表一位用户，颜色表示所属群。PC1 和 PC2 是 16 个标准化行为特征"
+            "组合得到的前两个主成分，轴上的百分比表示各自解释的特征方差比例。"
+        )
 
     st.subheader("单指标跨群分布对比")
     inspect_features = [
@@ -1146,22 +1228,25 @@ def render_persona_page(
 
     preset_choice = st.radio(
         "快捷圈选模板",
-        ["自定义筛选", "高潜待转化：群 2 已加购或收藏但未购买", "大促活跃客：群 1 双十二行为占比超 20%"],
+        ["自定义筛选", *audience_presets],
         horizontal=True,
+        key=f"audience_presets_{'k3' if is_k3 else 'k2'}",
     )
 
-    if preset_choice.startswith("高潜"):
-        target_df = users[
-            (users["segment_id"] == 2)
-            & (users["buy_cnt"] == 0)
-            & ((users["cart_cnt"] + users["fav_cnt"]) >= 5)
-        ].copy()
-        export_filename = "audience_high_potential_unconverted.csv"
-    elif preset_choice.startswith("大促"):
-        target_df = users[
-            (users["segment_id"] == 1) & (users["d12_event_ratio"] >= 0.20)
-        ].copy()
-        export_filename = "audience_d12_focused_buyers.csv"
+    preset_config = audience_presets.get(preset_choice)
+    if preset_config is not None:
+        preset_kind, preset_segment_id, export_filename = preset_config
+        selected_segment = users[seg_col] == preset_segment_id
+        if preset_kind == "unconverted":
+            target_df = users[
+                selected_segment
+                & (users["buy_cnt"] == 0)
+                & ((users["cart_cnt"] + users["fav_cnt"]) >= 5)
+            ].copy()
+        else:
+            target_df = users[
+                selected_segment & (users["d12_event_ratio"] >= 0.20)
+            ].copy()
     else:
         f1, f2, f3, f4 = st.columns(4)
         with f1:
@@ -1207,7 +1292,8 @@ def render_persona_page(
     if not target_df.empty:
         preview_cols = [
             "user_id",
-            "segment_name",
+            seg_col,
+            selected_name_col,
             "active_days",
             "total_events",
             "cart_cnt",
@@ -1215,8 +1301,11 @@ def render_persona_page(
             "buy_cnt",
             "d12_event_ratio",
         ]
+        export_df = target_df[preview_cols].rename(
+            columns={seg_col: "segment_id", selected_name_col: "segment_name"}
+        )
         preview = (
-            target_df[preview_cols]
+            export_df
             .sort_values(by=["cart_cnt", "total_events"], ascending=False)
             .head(50)
             .rename(
@@ -1235,7 +1324,7 @@ def render_persona_page(
         _show_df(preview)
         st.download_button(
             f"导出全部 {len(target_df):,} 名目标用户名单 CSV",
-            data=target_df[preview_cols].to_csv(index=False).encode("utf-8-sig"),
+            data=export_df.to_csv(index=False).encode("utf-8-sig"),
             file_name=export_filename,
             mime="text/csv",
         )
@@ -1270,8 +1359,13 @@ def render_user_lookup_page(
             st.session_state["uid_input"] = str(users["user_id"].iloc[0])
 
         def _pick_random_uid(seg_id: int) -> None:
+            counter = int(st.session_state.get("random_uid_pick_counter", 0))
+            seed = RANDOM_STATE + counter
+            st.session_state["random_uid_pick_counter"] = counter + 1
             st.session_state["uid_input"] = str(
-                users[users["segment_id"] == seg_id]["user_id"].sample(1).iloc[0]
+                users.loc[users["segment_id"] == seg_id, "user_id"]
+                .sample(n=1, random_state=seed)
+                .iloc[0]
             )
 
         c_input, c_btn0, c_btn1, c_btn2 = st.columns([3, 1.2, 1.2, 1.2])
@@ -1344,8 +1438,10 @@ def render_user_lookup_page(
 
         st.markdown(
             f"""
-            <div class="persona-card" style="border-left: 6px solid {meta['color']}; margin-bottom:14px;">
-                <span class="persona-badge" style="background:{meta['color']}24; color:{meta['color']};">
+                <div class="persona-card"
+                     style="border-left: 6px solid {meta['color']}; margin-bottom:14px;">
+                    <span class="persona-badge"
+                          style="background:{meta['color']}24; color:{meta['color']};">
                     归属群体 · 群 {cid} · {u['segment_name']}
                 </span>
                 <p class="persona-meta">
@@ -1491,8 +1587,10 @@ def render_user_lookup_page(
 
     st.markdown(
         f"""
-        <div class="persona-card" style="border-left: 6px solid {p_meta['color']}; margin:10px 0 14px 0;">
-            <span class="persona-badge" style="background:{p_meta['color']}24; color:{p_meta['color']};">
+        <div class="persona-card"
+             style="border-left: 6px solid {p_meta['color']}; margin:10px 0 14px 0;">
+            <span class="persona-badge"
+                  style="background:{p_meta['color']}24; color:{p_meta['color']};">
                 实时预测结果 · 群 {p_cid} · {pred['segment_name']}
             </span>
             <p class="persona-meta">
