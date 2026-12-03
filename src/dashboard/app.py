@@ -114,11 +114,20 @@ def _inject_custom_css() -> None:
             padding-top: 4.2rem;
             padding-bottom: 2.2rem;
         }
+        @keyframes softFadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        div[data-testid="stPlotlyChart"],
+        div[data-testid="stDataFrame"] {
+            animation: softFadeIn 0.24s ease-out both;
+        }
         div[data-testid="stMetric"] {
             background: var(--secondary-background-color);
             border: 1px solid rgba(148, 163, 184, 0.28);
             border-radius: 10px;
             padding: 12px 16px;
+            animation: softFadeIn 0.22s ease-out both;
             transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
         }
         div[data-testid="stMetric"]:hover {
@@ -130,6 +139,7 @@ def _inject_custom_css() -> None:
             margin: 0 0 16px 0;
             padding-bottom: 10px;
             border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+            animation: softFadeIn 0.2s ease-out both;
         }
         .page-header h2 {
             margin: 0 0 4px 0;
@@ -151,6 +161,7 @@ def _inject_custom_css() -> None:
             padding: 16px 18px;
             height: 100%;
             box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+            animation: softFadeIn 0.24s ease-out both;
             transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
         }
         .persona-card:hover {
@@ -190,9 +201,13 @@ def _inject_custom_css() -> None:
             transform: scale(0.97);
         }
         @media (prefers-reduced-motion: reduce) {
+            div[data-testid="stPlotlyChart"],
+            div[data-testid="stDataFrame"],
             div[data-testid="stMetric"],
+            .page-header,
             .persona-card,
             div[data-testid="stButton"] > button {
+                animation: none !important;
                 transition: none !important;
             }
         }
