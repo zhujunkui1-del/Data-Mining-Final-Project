@@ -16,27 +16,14 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.config import MODELS_DIR, TABLES_DIR, USER_FEATURES_CSV  # noqa: E402
+from src.models.behavior_mix_features import (  # noqa: E402
+    BEHAVIOR_MIX_FEATURES,
+    build_behavior_mix_features,
+)
 
-
-FEATURE_COLUMNS = [
-    "fav_share",
-    "cart_share",
-    "buy_share",
-    "active_day_share",
-    "buy_days_per_active_day",
-    "recency_active_share",
-    "recency_buy_share",
-    "unique_items_log1p",
-    "unique_categories_log1p",
-    "buy_categories_log1p",
-    "top1_cat_ratio",
-    "night_ratio",
-    "weekend_ratio",
-    "d12_event_ratio",
-    "d12_buy_ratio",
-    "geohash_ratio",
-]
 SELECTED_CANDIDATE = "behavior_mix_kmeans_k3"
+# Retain this alias for already-exported bundles that store the previous builder path.
+_build_features = build_behavior_mix_features
 SEGMENT_NAMES = {
     0: "高活跃高购买频次",
     1: "活跃量较低但购买占比较高",
@@ -44,42 +31,12 @@ SEGMENT_NAMES = {
 }
 
 
-def _build_features(user_features: pd.DataFrame) -> pd.DataFrame:
-    """Recreate the behavior-mix feature matrix used by the sensitivity run."""
-    total_events = user_features["total_events"].clip(lower=1)
-    active_days = user_features["active_days"].clip(lower=1)
-    features = pd.DataFrame(
-        {
-            "fav_share": user_features["fav_cnt"] / total_events,
-            "cart_share": user_features["cart_cnt"] / total_events,
-            "buy_share": user_features["buy_cnt"] / total_events,
-            "active_day_share": user_features["active_days"] / 31,
-            "buy_days_per_active_day": user_features["buy_days"] / active_days,
-            "recency_active_share": user_features["recency_active"] / 30,
-            "recency_buy_share": user_features["recency_buy"] / 32,
-            "unique_items_log1p": np.log1p(user_features["unique_items"]),
-            "unique_categories_log1p": np.log1p(
-                user_features["unique_categories"]
-            ),
-            "buy_categories_log1p": np.log1p(user_features["buy_categories"]),
-            "top1_cat_ratio": user_features["top1_cat_ratio"],
-            "night_ratio": user_features["night_ratio"],
-            "weekend_ratio": user_features["weekend_ratio"],
-            "d12_event_ratio": user_features["d12_event_ratio"],
-            "d12_buy_ratio": user_features["d12_buy_ratio"],
-            "geohash_ratio": user_features["geohash_ratio"],
-        },
-        index=user_features.index,
-    )
-    return features[FEATURE_COLUMNS].apply(pd.to_numeric, errors="coerce")
-
-
 def predict_segments(
     user_features: pd.DataFrame,
     model_artifact: dict[str, Any],
 ) -> pd.DataFrame:
     """Assign named segments to a user-feature frame with the saved model."""
-    feature_frame = _build_features(user_features)
+    feature_frame = build_behavior_mix_features(user_features)
     imputation_values = pd.Series(model_artifact["imputation_values"])
     feature_frame = feature_frame.fillna(imputation_values)
     if feature_frame.isna().any().any():
@@ -115,7 +72,7 @@ def export_recommended_segmentation() -> dict[str, Any]:
     candidate_bundle = joblib.load(candidate_path)
     selected = candidate_bundle["models"][SELECTED_CANDIDATE]
     scaler = candidate_bundle["feature_sets"]["behavior_mix"]["scaler"]
-    feature_frame = _build_features(user_features)
+    feature_frame = build_behavior_mix_features(user_features)
     imputation_values = feature_frame.median()
     model_artifact = {
         "algorithm": "KMeans",
@@ -123,10 +80,10 @@ def export_recommended_segmentation() -> dict[str, Any]:
         "n_clusters": 3,
         "candidate_key": SELECTED_CANDIDATE,
         "feature_builder": (
-            "src/models/03_export_recommended_segmentation.py::_build_features"
+            "src/models/behavior_mix_features.py::build_behavior_mix_features"
         ),
         "random_state": candidate_bundle["random_state"],
-        "feature_columns": FEATURE_COLUMNS,
+        "feature_columns": BEHAVIOR_MIX_FEATURES,
         "imputation_values": imputation_values.to_dict(),
         "scaler": scaler,
         "model": selected["model"],

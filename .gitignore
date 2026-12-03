@@ -9,6 +9,7 @@ data/raw/*
 # Build / packaging outputs
 dist/*
 !dist/.gitkeep
+output/playwright/
 
 # Python
 __pycache__/
@@ -28,6 +29,7 @@ wheels/
 
 # Virtual environments
 .venv/
+/.venv.bak-*/
 venv/
 env/
 ENV/
@@ -53,3 +55,6 @@ ENV/
 *.swo
 .DS_Store
 Thumbs.db
+
+# Playwright CLI temporary browser artifacts
+/.playwright-cli/

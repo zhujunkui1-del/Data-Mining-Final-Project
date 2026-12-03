@@ -12,9 +12,21 @@ dependencies = [
     "matplotlib>=3.8",
     "seaborn>=0.13",
     "plotly>=5.20",
-    "streamlit>=1.35",
+    "streamlit>=1.36.0",
 ]
 
 [tool.ruff]
 line-length = 100
 target-version = "py310"
+
+[tool.pyright]
+venvPath = "."
+venv = ".venv"
+extraPaths = ["."]
+typeCheckingMode = "basic"
+reportMissingTypeStubs = "none"
+reportArgumentType = "none"
+reportCallIssue = "none"
+reportAttributeAccessIssue = "none"
+reportOperatorIssue = "none"
+reportReturnType = "none"

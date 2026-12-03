@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import importlib.util
 import sys
 from itertools import combinations
 from pathlib import Path
@@ -20,6 +19,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.config import MODELS_DIR, RANDOM_STATE, TABLES_DIR, USER_FEATURES_CSV  # noqa: E402
+from src.models.behavior_mix_features import build_behavior_mix_features  # noqa: E402
 
 
 K_VALUES = (2, 3)
@@ -27,21 +27,6 @@ SEEDS = (RANDOM_STATE, 7, 13, 23, 37, 101, 2026, 31415, 271828, 8675309)
 SILHOUETTE_SAMPLE_SIZE = 1_000
 SEGMENTER_PATH = MODELS_DIR / "recommended_user_segmenter.joblib"
 CANDIDATE_ASSIGNMENTS_PATH = TABLES_DIR / "feature_sensitivity_assignments.csv"
-
-
-def _load_feature_builder():
-    """Load the canonical behavior-mix feature builder from script 03."""
-    module_path = PROJECT_ROOT / "src" / "models" / "03_export_recommended_segmentation.py"
-    spec = importlib.util.spec_from_file_location(
-        "recommended_segmentation_feature_builder",
-        module_path,
-    )
-    if spec is None or spec.loader is None:
-        raise ImportError(f"Could not load feature builder from {module_path}")
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
-    return module._build_features
 
 
 def _relabel_by_purchase_mean(
@@ -101,8 +86,7 @@ def assess_seed_stability() -> dict[str, Any]:
         encoding="utf-8-sig",
     )
     segmenter = joblib.load(SEGMENTER_PATH)
-    feature_builder = _load_feature_builder()
-    feature_frame = feature_builder(user_features)
+    feature_frame = build_behavior_mix_features(user_features)
     feature_frame = feature_frame.fillna(pd.Series(segmenter["imputation_values"]))
     if feature_frame.isna().any().any():
         raise ValueError("Behavior-mix features remain missing after median fill")
