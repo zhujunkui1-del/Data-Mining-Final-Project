@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import warnings
 from pathlib import Path
 from typing import Any
 
@@ -11,6 +12,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 from sklearn.decomposition import PCA
+from sklearn.exceptions import InconsistentVersionWarning
 
 from src.config import (
     CLEANING_REPORT_JSON,
@@ -234,7 +236,9 @@ def load_modeling_tables() -> dict[str, pd.DataFrame]:
 def load_segmenter_artifact() -> dict[str, Any]:
     """Load persisted recommended K=3 behavior-mix KMeans model bundle."""
     model_path = _require_file(MODELS_DIR / "recommended_user_segmenter.joblib")
-    return joblib.load(model_path)
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", category=InconsistentVersionWarning)
+        return joblib.load(model_path)
 
 
 @st.cache_data(show_spinner=False)
