@@ -71,31 +71,59 @@ def _inject_custom_css() -> None:
     st.markdown(
         """
         <style>
-        .block-container { padding-top: 1.4rem; padding-bottom: 2.2rem; }
+        header[data-testid="stHeader"] {
+            background: var(--secondary-background-color);
+            border-bottom: 1px solid rgba(148, 163, 184, 0.28);
+            backdrop-filter: blur(8px);
+        }
+        header[data-testid="stHeader"]::before {
+            content: "淘宝用户画像看板";
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--text-color);
+            letter-spacing: 0.03em;
+            pointer-events: none;
+            white-space: nowrap;
+        }
         [data-testid="stAppDeployButton"] { display: none; }
+        section[data-testid="stSidebar"][aria-expanded="true"] {
+            width: 220px !important;
+            min-width: 210px !important;
+            max-width: 230px !important;
+        }
+        section[data-testid="stSidebar"] > div:first-child {
+            padding-top: 2.2rem;
+        }
+        .block-container {
+            padding-top: 4.2rem;
+            padding-bottom: 2.2rem;
+        }
         div[data-testid="stMetric"] {
             background: var(--secondary-background-color);
             border: 1px solid rgba(148, 163, 184, 0.28);
             border-radius: 10px;
             padding: 12px 16px;
         }
-        .hero-banner {
-            background: linear-gradient(120deg, rgba(37, 99, 235, 0.14), rgba(5, 150, 105, 0.10));
-            border: 1px solid rgba(148, 163, 184, 0.28);
-            border-radius: 12px;
-            padding: 16px 20px;
-            margin-bottom: 18px;
+        .page-header {
+            margin: 0 0 16px 0;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.22);
         }
-        .hero-banner h2 {
+        .page-header h2 {
             margin: 0 0 4px 0;
             color: var(--text-color);
-            font-size: 1.45rem;
+            font-size: 1.4rem;
+            font-weight: 700;
         }
-        .hero-banner p {
+        .page-header p {
             margin: 0;
             color: var(--text-color);
-            opacity: 0.78;
-            font-size: 0.92rem;
+            opacity: 0.72;
+            font-size: 0.9rem;
         }
         .persona-card {
             background: var(--secondary-background-color);
@@ -138,11 +166,11 @@ def _inject_custom_css() -> None:
     )
 
 
-def _render_banner(title: str, subtitle: str) -> None:
+def _render_banner(section_title: str, subtitle: str) -> None:
     st.markdown(
         f"""
-        <div class="hero-banner">
-            <h2>{title}</h2>
+        <div class="page-header">
+            <h2>{section_title}</h2>
             <p>{subtitle}</p>
         </div>
         """,
@@ -1219,7 +1247,7 @@ def render_user_lookup_page(
 def main() -> None:
     """Configure page chrome, load cached data/model, and route sidebar navigation."""
     st.set_page_config(
-        page_title="淘宝移动端用户行为分群与画像看板",
+        page_title="淘宝用户画像看板",
         page_icon="📊",
         layout="wide",
         initial_sidebar_state="expanded",
@@ -1236,28 +1264,19 @@ def main() -> None:
         st.stop()
 
     with st.sidebar:
-        st.title("淘宝用户画像系统")
-        st.caption("数据挖掘课程设计 · 交互分析看板")
+        st.markdown("### 导航")
         page = st.radio(
-            "功能导航",
+            "选择页面",
             [
                 "平台宏观洞察",
                 "聚类对比与稳定性",
                 "用户分群与策略",
                 "单用户查询与预测",
             ],
+            label_visibility="collapsed",
         )
         st.divider()
-        st.markdown(
-            """
-            **项目口径速览**
-            - 数据源：天池阿里移动推荐日志
-            - 观察期：`2014-11-18 ~ 12-18`
-            - 规模：10,000 用户 · 1,226 万条行为
-            - 主方案：行为构成 K-Means · K=3
-            - 对照方案：行为构成 K-Means · K=2
-            """
-        )
+        st.caption("10,000 用户 · 31 天日志\n主方案：K-Means K=3")
 
     if page == "平台宏观洞察":
         render_macro_page(macro, workspace["users"])
