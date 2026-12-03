@@ -18,3 +18,15 @@ dependencies = [
 [tool.ruff]
 line-length = 100
 target-version = "py310"
+
+[tool.pyright]
+venvPath = "."
+venv = ".venv"
+extraPaths = ["."]
+typeCheckingMode = "basic"
+reportMissingTypeStubs = "none"
+reportArgumentType = "none"
+reportCallIssue = "none"
+reportAttributeAccessIssue = "none"
+reportOperatorIssue = "none"
+reportReturnType = "none"
