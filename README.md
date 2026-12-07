@@ -6,9 +6,30 @@
 
 数据集来自阿里巴巴移动推荐挑战赛，由阿里巴巴集团提供。原下载压缩包为 `tianchi_mobile_recommend_train_user.zip`（天池数据集页面记录日期 2018-04-02，压缩包约 108.99 MB）。[数据集](https://tianchi.aliyun.com/dataset/46) · [原赛题](https://tianchi.aliyun.com/competition/entrance/1/information)
 
-项目分析淘宝移动端用户 31 天内的浏览、收藏、加购和购买行为，完成日志清洗、用户特征构建、行为与转化特征分析、聚类模型比较，并通过本地 Streamlit 看板展示用户群体画像和运营建议。以 K-means 为主线，比较多种聚类方法；时间允许时，可用 Apriori 补充同一用户同一天的商品类别共现分析。由于数据没有订单号，类别共现不解释为同一订单的购物篮。
+项目分析淘宝移动端抽样用户在 31 天内的浏览、收藏、加购和购买行为，完成数据审计、用户特征构建、K-means 与高斯混合模型（GMM）比较，以及分群稳定性分析。Streamlit 看板展示宏观趋势、模型对比、用户画像和单用户分群。画像采用行为构成型 K-means 的 K=3 方案，K=2 作为对照。
 
-### 数据概况
+## 快速打开看板
+
+Windows 用户下载或克隆本仓库的 `main` 分支后，双击 [start-dashboard.cmd](start-dashboard.cmd)。脚本会检查 64 位 Python 3.12 和项目虚拟环境，补齐依赖，待看板就绪后打开默认浏览器。首次安装需要联网。如果没有 Python，脚本会尝试通过 WinGet 安装。电脑没有 WinGet 时，请先安装 64 位 Python 3.12。
+
+看板使用仓库内已生成的统计表、用户特征和模型，只查看看板可以跳过原始 CSV 下载。使用 Git 下载时可在 PowerShell 执行：
+
+```powershell
+$env:GIT_LFS_SKIP_SMUDGE = '1'
+try {
+    git clone --branch main https://github.com/zhujunkui1-del/Data-Mining-Final-Project.git
+    if ($LASTEXITCODE -ne 0) { throw '克隆失败' }
+} finally {
+    Remove-Item Env:GIT_LFS_SKIP_SMUDGE
+}
+Set-Location .\Data-Mining-Final-Project
+.\start-dashboard.cmd
+```
+
+按 Ctrl+C 停止看板。功能与操作详见[看板操作手册](docs/user_manual.md)。
+
+
+## 数据概况
 
 数据覆盖 10,000 名用户，日期为 2014-11-18 至 2014-12-18，共 31 天，包含双十二周期。本地 CSV 文件约 532 MB，共 12,256,906 条记录，包含以下 6 个字段：
 
@@ -55,47 +76,37 @@ Data-Mining-Final-Project/
 
 项目共享数据位于 `淘宝应用上的用户行为数据/tianchi_mobile_recommend_train_user.csv`，由 Git LFS 跟踪。克隆后如未自动下载 LFS 对象，可运行 `git lfs install` 和 `git lfs pull`。其他本机数据可放入被忽略的 `data/raw/`，并通过 `RAW_USER_CSV` 指定。所有原始数据保持只读；处理时使用流式或分块读取，避免生成额外的大型中间明细文件。
 
-## 环境搭建
+## 从原始数据复现
 
-项目需要 Python 3.10 及以上。建议在项目目录使用独立虚拟环境。
-
-使用 `uv`：
-
-```bash
-uv venv .venv
-uv pip install -r requirements.txt
-```
-
-使用 Python 自带 `venv`：
-
-```bash
-python -m venv .venv
-```
-
-Windows PowerShell 激活环境：
+完整环境配置、检查方法和源码见[大作业完整复现手册](大作业完整复现手册.md)。下面是 Windows PowerShell 的执行顺序。请在项目根目录运行，单步报错时先处理再继续。重新生成会覆盖同名输出，建议在独立副本复现。
 
 ```powershell
-.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+git lfs install
+git lfs pull
+py -3.12 -m venv .venv
+$python = (Resolve-Path '.venv\Scripts\python.exe').Path
+& $python -m pip install -r requirements.txt
+
+& $python src/etl/01_audit_clean.py
+& $python src/etl/02_build_macro_stats.py
+& $python src/etl/03_build_user_features.py
+& $python src/etl/04_plot_data_summaries.py
+
+& $python src/models/01_compare_clustering.py
+& $python src/models/02_feature_sensitivity.py
+& $python src/models/03_export_recommended_segmentation.py
+& $python src/models/04_cluster_seed_stability.py
+
+& $python -m streamlit run src/dashboard/app.py
 ```
 
-## 运行顺序
+处理后数据写入 `data/processed/`，指标表和图写入 `reports/`，聚类模型写入 `models/`。本项目使用用户行为日志，原赛题的候选商品子集 `tianchi_mobile_recommend_train_item.csv` 无需下载。字段和统计口径见[数据契约](docs/data_contract.md)，模型选择依据见[建模结果](docs/modeling_results_draft.md)。
 
-1. 确认 Git LFS 已下载 `淘宝应用上的用户行为数据/tianchi_mobile_recommend_train_user.csv`；如存放在其他位置，通过 `RAW_USER_CSV` 覆盖路径。
-2. 按 [数据契约](docs/data_contract.md) 运行 `src/etl/` 中的脚本，生成清洗报告、用户特征表和宏观统计表。
-3. 运行 `python src/models/01_compare_clustering.py` 比较 K-means 与 Gaussian Mixture 的候选分群，再运行 `python src/models/02_feature_sensitivity.py` 检查体量型与行为构成型特征的敏感性及候选标签一致性。
-4. 当前建议方案为行为构成型 K-means K=3。运行 `python src/models/03_export_recommended_segmentation.py` 导出具名用户标签、群体画像和模型包；模型选择依据见 [建模结果初稿](docs/modeling_results_draft.md)。该方案仍需如实报告 K=2 指标更高、K=3 对特征/算法较敏感。
-5. 运行 `python src/models/04_cluster_seed_stability.py`，用 10 个随机种子复核 K=2、K=3 的标签和画像稳定性，结果写入 `reports/tables/cluster_seed_stability_*.csv`。
-6. 启动本地交互看板：
-
-```bash
-streamlit run src/dashboard/app.py
-```
 
 ## 协作与规范
 
 - 代码与跨平台协作约定见 [代码规范](docs/coding_standards.md)。
 - 清洗结果与特征表接口见 [数据契约](docs/data_contract.md)。
-- 课程论文整合稿见 `reports/数据挖掘大作业报告_整合稿.docx` 和同名 PDF；工作交接内容见 `docs/handoff_summary.md`，过程记录见 `数据集清洗日志.txt`。
-- 原始数据、`.venv/`、缓存和 `dist/` 输出不提交到仓库。
+- [课程论文整合稿（Word）](reports/数据挖掘大作业报告_整合稿.docx) · [PDF](reports/数据挖掘大作业报告_整合稿.pdf) · [工作交接摘要](docs/数据挖掘大作业工作交接摘要.md) · [清洗日志](数据集清洗日志.txt)。
+- 仓库共享的原始 CSV 由 Git LFS 管理。其他本机原始数据、`.venv/`、缓存和 `dist/` 输出不提交。
 - 建议分支：`feat/etl`、`feat/modeling`、`feat/dashboard`、`docs/report`。
