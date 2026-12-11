@@ -1,0 +1,7 @@
+cohort,design,rows,positives,ap,auc,folds,positive_share
+all,full,80004,36024,0.546194,0.593082,5,0.450277
+all,no_category,80004,36024,0.546410,0.593262,5,0.450277
+consistent_refit,full,8345,3807,0.549949,0.592963,5,0.456201
+consistent_refit,no_category,8345,3807,0.551231,0.594359,5,0.456201
+consistent_repeat,full,8345,3807,0.551005,0.592699,5,0.456201
+consistent_repeat,no_category,8345,3807,0.551045,0.592712,5,0.456201

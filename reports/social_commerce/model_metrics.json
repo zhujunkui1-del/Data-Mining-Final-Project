@@ -1,0 +1,167 @@
+{
+  "split_strategy": "grouped by item_id; seeded 60/20/20 by item groups",
+  "seed": 42,
+  "splits": {
+    "train": {
+      "rows": 60038,
+      "groups": 36217,
+      "positive_rate": 0.45111429428028915
+    },
+    "validation": {
+      "rows": 19966,
+      "groups": 12073,
+      "positive_rate": 0.44776119402985076
+    },
+    "test": {
+      "rows": 19996,
+      "groups": 12073,
+      "positive_rate": 0.4480396079215843
+    }
+  },
+  "selection_metric": "validation average precision",
+  "validation": [
+    {
+      "model": "prior_baseline",
+      "roc_auc": 0.5,
+      "average_precision": 0.44776119402985076,
+      "precision_at_0_5": 0.0,
+      "recall_at_0_5": 0.0,
+      "f1_at_0_5": 0.0,
+      "confusion_matrix": [
+        [
+          11026,
+          0
+        ],
+        [
+          8940,
+          0
+        ]
+      ]
+    },
+    {
+      "model": "product_logistic",
+      "roc_auc": 0.5355622220571997,
+      "average_precision": 0.48217885568393926,
+      "precision_at_0_5": 0.5258677144728225,
+      "recall_at_0_5": 0.08982102908277405,
+      "f1_at_0_5": 0.1534346039935034,
+      "confusion_matrix": [
+        [
+          10302,
+          724
+        ],
+        [
+          8137,
+          803
+        ]
+      ]
+    },
+    {
+      "model": "product_social_logistic",
+      "roc_auc": 0.5788365591842912,
+      "average_precision": 0.5334268143562495,
+      "precision_at_0_5": 0.5986309894212819,
+      "recall_at_0_5": 0.2152125279642058,
+      "f1_at_0_5": 0.31660358729636334,
+      "confusion_matrix": [
+        [
+          9736,
+          1290
+        ],
+        [
+          7016,
+          1924
+        ]
+      ]
+    },
+    {
+      "model": "full_logistic",
+      "roc_auc": 0.599714352206357,
+      "average_precision": 0.5512136167858267,
+      "precision_at_0_5": 0.6018132810585641,
+      "recall_at_0_5": 0.27472035794183447,
+      "f1_at_0_5": 0.3772367713693265,
+      "confusion_matrix": [
+        [
+          9401,
+          1625
+        ],
+        [
+          6484,
+          2456
+        ]
+      ]
+    },
+    {
+      "model": "full_gradient_boosting",
+      "roc_auc": 0.6190766049820822,
+      "average_precision": 0.5702003657919089,
+      "precision_at_0_5": 0.5831234256926953,
+      "recall_at_0_5": 0.41431767337807607,
+      "f1_at_0_5": 0.48443630656552444,
+      "confusion_matrix": [
+        [
+          8378,
+          2648
+        ],
+        [
+          5236,
+          3704
+        ]
+      ]
+    }
+  ],
+  "selected_model": "full_gradient_boosting",
+  "selected_features": [
+    "price",
+    "discount_rate",
+    "title_length",
+    "title_emo_score",
+    "img_count",
+    "has_video",
+    "category",
+    "like_num",
+    "comment_num",
+    "share_num",
+    "collect_num",
+    "is_follow_author",
+    "age",
+    "gender",
+    "user_level"
+  ],
+  "test_selected": {
+    "roc_auc": 0.6170089298613155,
+    "average_precision": 0.5636548820073555,
+    "precision_at_0_5": 0.5772776996405689,
+    "recall_at_0_5": 0.4123228038843621,
+    "f1_at_0_5": 0.4810522203411903,
+    "confusion_matrix": [
+      [
+        8332,
+        2705
+      ],
+      [
+        5265,
+        3694
+      ]
+    ]
+  },
+  "test_prior_baseline": {
+    "roc_auc": 0.5,
+    "average_precision": 0.4480396079215843,
+    "precision_at_0_5": 0.0,
+    "recall_at_0_5": 0.0,
+    "f1_at_0_5": 0.0,
+    "confusion_matrix": [
+      [
+        11037,
+        0
+      ],
+      [
+        8959,
+        0
+      ]
+    ]
+  },
+  "threshold": 0.5
+}

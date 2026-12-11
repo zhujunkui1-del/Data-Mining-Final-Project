@@ -27,7 +27,7 @@ from importlib.metadata import version
 from pathlib import Path
 import struct, sys
 from pip._vendor.packaging.requirements import Requirement
-import numpy, pandas, sklearn, joblib, matplotlib, seaborn, plotly, streamlit
+import altair, numpy, pandas, sklearn, joblib, streamlit
 
 assert sys.version_info[:2] == (3, 12) and struct.calcsize("P") == 8
 for line in Path("requirements.txt").read_text(encoding="utf-8-sig").splitlines():
@@ -58,18 +58,20 @@ function Install-Dependencies {
 
 $server = $null
 try {
-    foreach ($file in @('src/dashboard/app.py', 'requirements.txt',
-            'data/processed/cleaning_report.json', 'data/processed/user_features.csv',
-            'models/recommended_user_segmenter.joblib')) {
+    foreach ($file in @('src/social_commerce/dashboard.py', 'requirements.txt')) {
         if (!(Test-Path -LiteralPath $file -PathType Leaf)) {
             throw "Missing project file: $file. Extract or clone the complete dashboard branch."
         }
     }
-    $venvPython = Join-Path $PSScriptRoot '.venv\Scripts\python.exe'
+    $venvPython = Join-Path $PSScriptRoot '.venv-social\Scripts\python.exe'
     if (!(Test-Dependencies)) {
         if (Test-VenvPython) {
             Write-Host 'Checking and filling missing dependencies...'
-            Install-Dependencies
+            try {
+                Install-Dependencies
+            } catch {
+                Write-Host 'Dependency repair failed. Rebuilding the environment.'
+            }
         }
         if (!(Test-Dependencies)) {
             $python = Find-Python
@@ -82,15 +84,36 @@ try {
                 $python = Find-Python
                 if (!$python) { throw 'Python 3.12 installation could not be detected. See the WinGet output above.' }
             }
-            if (Test-Path -LiteralPath '.venv') {
-                $backup = '.venv.bak-' + [Guid]::NewGuid().ToString('N')
-                Rename-Item -LiteralPath '.venv' -NewName $backup
+            if (Test-Path -LiteralPath '.venv-social') {
+                $backup = '.venv-social.bak-' + [Guid]::NewGuid().ToString('N')
+                Rename-Item -LiteralPath '.venv-social' -NewName $backup
                 Write-Host "Previous environment moved to $backup"
             }
-            & $python -I -m venv .venv
-            if ($LASTEXITCODE -ne 0) { throw 'Could not create .venv.' }
+            & $python -I -m venv .venv-social
+            if ($LASTEXITCODE -ne 0) { throw 'Could not create .venv-social.' }
             Install-Dependencies
             if (!(Test-Dependencies)) { throw 'Dependency imports still fail in the new environment.' }
+        }
+    }
+
+    $reports = @(
+        'data/processed/social_commerce_audit.json',
+        'reports/social_commerce/feature_cv_folds.csv',
+        'reports/social_commerce/model_metrics.json'
+    )
+    $missingReports = @($reports | Where-Object { !(Test-Path -LiteralPath $_ -PathType Leaf) })
+    if ($missingReports.Count -gt 0) {
+        & $venvPython -c 'from src.social_commerce.config import RAW; raise SystemExit(not RAW.is_file())'
+        if ($LASTEXITCODE -ne 0) {
+            throw 'Analysis results are missing. Put the original dataset CSV at the path shown in README.md.'
+        }
+        Write-Host 'Generating analysis results. This may take a few minutes...'
+        $env:OMP_NUM_THREADS = '4'
+        $env:OPENBLAS_NUM_THREADS = '4'
+        foreach ($step in @('clean', 'train', 'feature_stability', 'explore', 'decision_study')) {
+            Write-Host "Running $step..."
+            & $venvPython -m "src.social_commerce.$step"
+            if ($LASTEXITCODE -ne 0) { throw "Analysis step failed: $step. See the console output above." }
         }
     }
 
@@ -103,7 +126,7 @@ try {
     }
     $url = "http://127.0.0.1:$port"
     $server = Start-Process -FilePath $venvPython -NoNewWindow -PassThru -ArgumentList @(
-        '-m', 'streamlit', 'run', 'src/dashboard/app.py', '--server.address=127.0.0.1',
+        '-m', 'streamlit', 'run', 'src/social_commerce/dashboard.py', '--server.address=127.0.0.1',
         "--server.port=$port", '--server.headless=true', '--browser.gatherUsageStats=false'
     )
     $deadline = [DateTime]::UtcNow.AddSeconds(60)

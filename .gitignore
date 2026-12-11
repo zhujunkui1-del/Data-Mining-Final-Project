@@ -1,60 +1,35 @@
-# The authorized shared source CSV is tracked with Git LFS; ignore other files in this folder.
-淘宝应用上的用户行为数据/*
-!淘宝应用上的用户行为数据/tianchi_mobile_recommend_train_user.csv
+# Local input and regenerated row-level artifacts for the social commerce project
+/社交电商数据集/
+/data/processed/social_commerce_clean.csv
+/reports/social_commerce/purchase_model.joblib
 
-# Raw data (large files must NOT be committed to Git)
-data/raw/*
-!data/raw/.gitkeep
+# Only the Git LFS CSV is shared in the archived source directory
+/已废弃/淘宝应用上的用户行为数据/*
+!/已废弃/淘宝应用上的用户行为数据/tianchi_mobile_recommend_train_user.csv
+/已废弃/data/raw/*
+!/已废弃/data/raw/.gitkeep
 
-# Build / packaging outputs
-dist/*
-!dist/.gitkeep
-output/playwright/
-
-# Python
+# Python environments, backups and bytecode
+.venv/
+.venv-social/
+.venv.bak-*/
+.venv-social.bak-*/
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
-*.egg-info/
-.Python
-build/
-develop-eggs/
-eggs/
-.eggs/
-parts/
-sdist/
-var/
-wheels/
-
-# Virtual environments
-.venv/
-/.venv.bak-*/
-venv/
-env/
-ENV/
-
-# Archives & large raw data files
-*.zip
-*.tar.gz
-*.7z
-*.rar
-
-# Logs & caches
-*.log
-.cache/
 .pytest_cache/
-.mypy_cache/
 .ruff_cache/
 
-# IDE & OS files
+# Local captures, bundles and editor files
+/.playwright-cli/
+/output/
+/dist/*
+!/dist/.gitkeep
+*.zip
+*.7z
+*.rar
+*.log
 .vscode/
 .idea/
-.zed/
-*.swp
-*.swo
 .DS_Store
 Thumbs.db
-
-# Playwright CLI temporary browser artifacts
-/.playwright-cli/
+~$*

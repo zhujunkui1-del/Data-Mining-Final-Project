@@ -1,0 +1,9 @@
+{
+  "rows": 100000,
+  "columns": 32,
+  "sample_purchase_share": 0.44983,
+  "follow_comparable_strata": 146,
+  "follow_positive_gap_strata": 146,
+  "follow_weighted_gap": 0.17982100135519666,
+  "coupon_used_without_receipt": 0
+}

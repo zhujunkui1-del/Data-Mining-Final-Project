@@ -1,0 +1,9 @@
+design,ap_mean,ap_sd,auc_mean
+product,0.479723,0.003978,0.532228
+product_social,0.530422,0.004920,0.575624
+product_social_profile,0.546194,0.008067,0.593082
+product_no_category,0.480146,0.004011,0.532796
+product_social_no_category,0.530678,0.004979,0.575978
+product_social_profile_no_category,0.546410,0.008073,0.593262
+product_follow_only,0.525745,0.005682,0.568336
+product_interaction_counts,0.489323,0.002883,0.541879
