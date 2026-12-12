@@ -75,4 +75,3 @@ $python = (Resolve-Path '.venv-social/Scripts/python.exe').Path
 - [操作日志](社交电商操作日志.txt)
 - [答辩 PPT 修改稿](<社交电商购买转化预测 · 小组汇报修改稿.pptx>)
 
-新增项目的原始及逐行清洗 CSV、模型二进制、虚拟环境和缓存保留在本地。旧淘宝 CSV 继续由 Git LFS 管理。若仅查看看板，可以跳过 Git LFS 大文件下载。
